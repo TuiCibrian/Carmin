@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
-import { FIRST_CAP, recap, titleFor, type Gain, type Outcome, type RankUp as Rise } from '../lib/game';
+import { FIRST_CAP, recap, titleFor, LINK_RANK, type Gain, type LinkGain, type Outcome, type RankUp as Rise } from '../lib/game';
 import type { LogEntry } from '../lib/model';
+import { useStore } from '../lib/store';
+import { ArcanaCard, Portrait } from './card-art';
 import { Button, C, DISPLAY, Slab, ui } from './ui';
 
 /** Va de 0 a 1 al montarse; con «reducir movimiento» activado salta directamente al final. */
@@ -111,14 +113,48 @@ function Unlock({ log, onNext }: { log: LogEntry[]; onNext: () => void }) {
   );
 }
 
+/** Un Social Link sube de rango: la carta cae sobre la mesa y pide un recuerdo. */
+function LinkUp({ gain, onNext, onMemory }: { gain: LinkGain; onNext: () => void; onMemory?: (text: string) => void }) {
+  const { data } = useStore();
+  const slam = useEntrance(120, 380);
+  const reveal = useEntrance(520, 320);
+  const [text, setText] = useState('');
+  const { link, after } = gain;
+  const arcana = data.arcana.find((a) => a.id === link.arcana);
+  const full = after === LINK_RANK;
+  const color = full ? C.gold : C.text;
+  return (
+    <View style={{ flex: 1, backgroundColor: full ? '#5A3A00' : '#1B2A6B' }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 18 }}>
+            <Animated.View style={{ flexDirection: 'row', alignItems: 'flex-end', opacity: slam, transform: [{ rotate: '-5deg' }, { scale: slam.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] }) }] }}>
+              {arcana && <ArcanaCard arcana={arcana} width={150} color={color} />}
+              <View style={{ marginLeft: -36, marginBottom: -12 }}><Portrait name={link.name} photo={link.photo} size={110} color={color} /></View>
+            </Animated.View>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.stat, { color }]}>{link.name}</Text>
+            <Text accessibilityRole="header" style={[styles.rank, { color, fontSize: 60, lineHeight: 92 }]}>Rango {after}</Text>
+            <Animated.View style={{ width: '100%', maxWidth: 480, gap: 12, opacity: reveal }}>
+              {full && <Text style={[ui.text, { textAlign: 'center' }]}>Vínculo completo. Este lazo ya no se rompe.</Text>}
+              <Text style={ui.text}>¿Qué quieres recordar de este momento?</Text>
+              <TextInput multiline style={[ui.input, { minHeight: 80, paddingVertical: 10, textAlignVertical: 'top' }]} accessibilityLabel="Recuerdo" placeholder="Opcional: puedes escribirlo después" placeholderTextColor={C.dim} value={text} onChangeText={setText} />
+              <View style={{ alignItems: 'center' }}><Button light label="Continuar" onPress={() => { if (text.trim()) onMemory?.(text); onNext(); }} /></View>
+            </Animated.View>
+          </ScrollView>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
 /** Los puntos ganados, después el desbloqueo si toca y cada subida de rango a pantalla completa. */
-export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcome; log: LogEntry[]; onUndo: () => void; onClose: () => void }) {
+export function Celebration({ outcome, log, onMemory, onUndo, onClose }: { outcome: Outcome; log: LogEntry[]; onMemory?: (text: string) => void; onUndo: () => void; onClose: () => void }) {
   const [step, setStep] = useState(0);
-  const { entry, gains, rankUps, unlocked } = outcome;
+  const { entry, gains, rankUps, unlocked, link } = outcome;
   // El rango 5 que abre el resto va antes del desbloqueo; los que suben gracias a él, después.
   const opener = unlocked ? rankUps.filter((r) => r.before < FIRST_CAP).map((r) => ({ ...r, after: Math.min(r.after, FIRST_CAP) })) : rankUps;
   const later = unlocked ? rankUps.filter((r) => r.after > FIRST_CAP).map((r) => ({ ...r, before: FIRST_CAP })) : [];
-  const screens: (Rise | 'unlock')[] = [...opener, ...(unlocked ? (['unlock'] as const) : []), ...later];
+  const screens: (Rise | 'unlock' | 'link')[] = [...(link && link.after > link.before ? (['link'] as const) : []), ...opener, ...(unlocked ? (['unlock'] as const) : []), ...later];
   const next = () => (step < screens.length ? setStep(step + 1) : onClose());
   const screen = screens[step - 1];
   return (
@@ -127,6 +163,7 @@ export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcom
         <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#000D' }}>
           <Slab edge={C.accent} style={{ padding: 26, gap: 14, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
             <Text style={ui.text}>{entry.name}</Text>
+            {link && <Text style={ui.name}>{link.link.name} ♥ +{link.affinity} de afinidad</Text>}
             {gains.map((g) => <GainRow key={g.stat.id} gain={g} />)}
             {entry.bonus && <Text style={ui.dim}>Incluye +1 por la stat de la semana.</Text>}
             <View style={ui.row}>
@@ -136,7 +173,7 @@ export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcom
           </Slab>
         </View>
       ) : (
-        screen === 'unlock' ? <Unlock key={step} log={log} onNext={next} /> : <RankUp key={step} gain={screen} onNext={next} />
+        screen === 'link' ? <LinkUp gain={link!} onNext={next} onMemory={onMemory} /> : screen === 'unlock' ? <Unlock key={step} log={log} onNext={next} /> : <RankUp key={step} gain={screen} onNext={next} />
       )}
     </Modal>
   );

@@ -18,6 +18,7 @@ export default function Historial() {
               <Text key={s.id} style={{ color: s.color, fontWeight: '700' }}>{s.name} +{l.points[s.id]}</Text>
             ))}
           </View>
+          {l.memory && <Text style={ui.text}>«{l.memory}»</Text>}
           <ConfirmButton label="Borrar" onConfirm={() => update((d) => ({ ...d, log: d.log.filter((x) => x.id !== l.id) }))} />
         </Slab>
       ))}

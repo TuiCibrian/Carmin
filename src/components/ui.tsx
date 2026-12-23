@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +17,13 @@ export function Slab({ children, color = C.card, edge, style, pressed }: { child
   );
 }
 
-export function Screen({ title, children }: { title: string; children: ReactNode }) {
+/** Vuelve atrás; si la pantalla se abrió directamente, va al inicio. */
+export function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+export function Screen({ title, back, children }: { title: string; back?: boolean | (() => void); children: ReactNode }) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -25,6 +32,7 @@ export function Screen({ title, children }: { title: string; children: ReactNode
         <Polygon points="0,128 0,200 58,200" fill="#1D0F13" />
       </Svg>
       <ScrollView contentContainerStyle={[ui.screen, { paddingTop: top + 18 }]} keyboardShouldPersistTaps="handled">
+        {back && <View style={ui.row}><Button quiet label="‹ Volver" accessibilityLabel="Volver" onPress={back === true ? goBack : back} /></View>}
         <View style={ui.banner}>
           <View style={ui.bannerShadow} />
           <View style={ui.bannerFace} />
@@ -36,11 +44,12 @@ export function Screen({ title, children }: { title: string; children: ReactNode
   );
 }
 
-export function Button({ label, accessibilityLabel, onPress, disabled, quiet, light }: { label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; quiet?: boolean; light?: boolean }) {
+export function Button({ label, accessibilityLabel, onPress, disabled, quiet, light, selected }: { label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; quiet?: boolean; light?: boolean; selected?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [ui.button, (pressed || disabled) && { opacity: 0.45 }]}>

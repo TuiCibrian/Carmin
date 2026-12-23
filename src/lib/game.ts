@@ -1,4 +1,4 @@
-import type { Activity, AppData, LogEntry, Points, Stat } from './model';
+import type { Activity, AppData, Link, LogEntry, Moment, Points, Stat } from './model';
 
 /** Puntos para pasar de cada nivel al siguiente, antes de ajustar la dificultad. */
 export const COSTS = [20, 30, 50, 80, 100, 120, 140, 160, 180];
@@ -166,15 +166,73 @@ export function suggestion(data: AppData, statId: string): Activity | undefined 
   return data.activities.filter((a) => a.points[statId] > 0).sort((a, b) => b.points[statId] - a.points[statId])[0];
 }
 
+/** Lo que se puede hacer juntos y cuánto une. Todo da el mismo punto de estadística. */
+export const MOMENTS = [
+  { id: 'charla', name: 'Charla', hint: 'Una llamada o un café', affinity: 1 },
+  { id: 'plan', name: 'Plan juntos', hint: 'Quedar y pasar un rato', affinity: 2 },
+  { id: 'especial', name: 'Momento especial', hint: 'Algo para recordar siempre', affinity: 3 },
+] as const;
+/** Afinidad para pasar de cada rango al siguiente: unos seis meses viéndose cada semana. */
+const LINK_COSTS = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+export const LINK_RANK = LINK_COSTS.length + 1;
+// La gente se ve menos a menudo de lo que se entrena una estadística.
+const LINK_FULL = 14 * DAY;
+const LINK_OFF = 30 * DAY;
+
+export type LinkView = {
+  link: Link;
+  rank: number;
+  ratio: number;
+  remaining: number;
+  glow: Glow;
+  /** Días desde el último momento; null si aún no hay ninguno. */
+  idle: number | null;
+  /** Momentos que subieron de rango, del más antiguo al más nuevo. */
+  ups: { rank: number; entry: LogEntry }[];
+};
+
+export function linkView(data: AppData, link: Link, now: number): LinkView {
+  const moments = data.log.filter((l) => l.link === link.id).reverse().sort((a, b) => a.at - b.at);
+  let rank = 1;
+  let have = 0;
+  const ups: LinkView['ups'] = [];
+  for (const entry of moments) {
+    have += entry.affinity ?? 0;
+    while (rank < LINK_RANK && have >= LINK_COSTS[rank - 1]) {
+      have -= LINK_COSTS[rank - 1];
+      ups.push({ rank: ++rank, entry });
+    }
+  }
+  const last = moments.at(-1)?.at;
+  const quiet = now - (last ?? link.createdAt);
+  const glow = quiet < LINK_FULL ? 'on' : quiet < LINK_OFF ? 'fading' : 'off';
+  const cost = LINK_COSTS[rank - 1];
+  return {
+    link, rank, glow, ups,
+    ratio: cost ? have / cost : 1,
+    remaining: cost ? cost - have : 0,
+    idle: last === undefined ? null : Math.max(0, Math.floor(quiet / DAY)),
+  };
+}
+
+export type LinkGain = { link: Link; affinity: number; before: number; after: number };
+/** Registra un momento con alguien: puntos para su estadística y afinidad para el Link. */
+export function meet(data: AppData, link: Link, moment: (typeof MOMENTS)[number], id: string, at = Date.now()): Outcome {
+  const item = { id, name: `${moment.name} con ${link.name}`, points: link.stat ? { [link.stat]: 1 } : {} };
+  const outcome = register(data, item, id, at, { link: link.id, affinity: moment.affinity });
+  const after = linkView({ ...data, log: [outcome.entry, ...data.log] }, link, at);
+  return { ...outcome, link: { link, affinity: moment.affinity, before: linkView(data, link, at).rank, after: after.rank } };
+}
+
 export type Gain = { stat: Stat; points: number };
 export type RankUp = { stat: Stat; before: number; after: number };
-export type Outcome = { entry: LogEntry; gains: Gain[]; rankUps: RankUp[]; unlocked: boolean };
+export type Outcome = { entry: LogEntry; gains: Gain[]; rankUps: RankUp[]; unlocked: boolean; link?: LinkGain };
 
 /** Prepara el registro de algo recién hecho, con el punto extra de la semana si toca, y qué provoca. */
-export function register(data: AppData, item: Activity, id: string, at = Date.now()): Outcome {
+export function register(data: AppData, item: Activity, id: string, at = Date.now(), moment?: Partial<Moment>): Outcome {
   const before = play(data, at);
   const { weekly } = before;
-  const entry: LogEntry = { id, at, name: item.name, points: item.points };
+  const entry: LogEntry = { id, at, name: item.name, points: item.points, ...moment };
   if (weekly?.ready && item.points[weekly.stat.id] > 0) {
     entry.points = { ...item.points, [weekly.stat.id]: item.points[weekly.stat.id] + 1 };
     entry.bonus = weekly.stat.id;

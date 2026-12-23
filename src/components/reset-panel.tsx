@@ -13,7 +13,7 @@ export function ResetPanel() {
       <Text style={ui.heading}>Reiniciar progreso</Text>
       <Slab edge={C.accent} style={ui.card}>
         <Text style={ui.dim}>
-          Todas las estadísticas vuelven al rango 1 y se vacía el historial. Tus estadísticas, actividades y tareas pendientes se quedan.
+          Las estadísticas y los Links vuelven al rango 1 y se vacía el historial, con los recuerdos escritos. Tus estadísticas, actividades, tareas pendientes, personas y arcanos se quedan.
         </Text>
         {count > 0 ? (
           <ConfirmButton

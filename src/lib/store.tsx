@@ -2,6 +2,7 @@ import 'expo-sqlite/localStorage/install';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { play, type Game } from './game';
+import { sweepPhotos } from './photos';
 import { DEFAULT_DATA, parseData, type AppData } from './model';
 
 const KEY = 'carmin.data';
@@ -10,7 +11,10 @@ function load(): AppData {
   if (typeof localStorage === 'undefined') return DEFAULT_DATA;
   const raw = localStorage.getItem(KEY);
   try {
-    return parseData(raw);
+    const data = parseData(raw);
+    // Solo con los datos bien leídos: si fallan, las fotos aún pueden hacer falta.
+    if (raw) sweepPhotos(data);
+    return data;
   } catch (e) {
     // Conserva los datos ilegibles antes de que un guardado los sobrescriba.
     if (raw) localStorage.setItem(`${KEY}.backup.${Date.now()}`, raw);
@@ -19,7 +23,7 @@ function load(): AppData {
   }
 }
 
-type Store = { data: AppData; game: Game; update: (fn: (d: AppData) => AppData) => void };
+type Store = { data: AppData; game: Game; now: number; update: (fn: (d: AppData) => AppData) => void };
 const Context = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -39,7 +43,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next;
     });
   };
-  return <Context value={{ data, game, update }}>{children}</Context>;
+  return <Context value={{ data, game, now, update }}>{children}</Context>;
 }
 
 export function useStore(): Store {

@@ -5,6 +5,7 @@ import { C, DISPLAY } from '../../components/ui';
 const TABS = [
   { name: 'index', title: 'Perfil', d: 'M12 2.5l2.8 6.2 6.7.7-5 4.5 1.4 6.6-5.9-3.4-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z' },
   { name: 'registrar', title: 'Registrar', d: 'M12 4v16M4 12h16' },
+  { name: 'links', title: 'Links', d: 'M12 20.5C5 15.5 3 12 3 8.8 3 6 5 4 7.5 4 9.500 4 11.200 5.200 12 7c.8-1.800 2.500-3 4.500-3C19 4 21 6 21 8.800c0 3.200-2 6.700-9 11.700z' },
   { name: 'historial', title: 'Historial', d: 'M4 6h16M4 12h16M4 18h10' },
   { name: 'editar', title: 'Editar', d: 'M4 20l1-5L16 4l4 4L9 19z' },
 ];
