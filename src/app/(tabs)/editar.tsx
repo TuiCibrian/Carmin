@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { BackupPanel } from '../../components/backup-panel';
+import { PointsPicker } from '../../components/points-form';
+import { ResetPanel } from '../../components/reset-panel';
 import { Button, C, ConfirmButton, Screen, Slab, ui } from '../../components/ui';
 import { addStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, removeStat, type Activity, type Stat } from '../../lib/model';
 import { useStore } from '../../lib/store';
@@ -78,16 +80,7 @@ export default function Editar() {
         open === a.id ? (
           <Slab key={a.id} edge={C.accent} style={ui.card}>
             <NameInput value={a.name} label={`Nombre de ${a.name}`} onSave={(name) => patchActivity(a.id, () => ({ name }))} />
-            {data.stats.map((s) => (
-              <View key={s.id} style={ui.between}>
-                <Text style={[ui.text, { color: s.color }]}>{s.name}</Text>
-                <View style={ui.row}>
-                  <Button quiet label="−" onPress={() => step(a.id, s.id, -1)} />
-                  <Text style={[ui.text, { minWidth: 16, textAlign: 'center' }]}>{a.points[s.id] ?? 0}</Text>
-                  <Button quiet label="+" onPress={() => step(a.id, s.id, 1)} />
-                </View>
-              </View>
-            ))}
+            <PointsPicker stats={data.stats} points={a.points} onStep={(statId, by) => step(a.id, statId, by)} />
             <View style={ui.row}>
               <Button label="Listo" onPress={() => setOpen(null)} />
               <ConfirmButton
@@ -105,6 +98,7 @@ export default function Editar() {
       )}
 
       <BackupPanel />
+      <ResetPanel />
     </Screen>
   );
 }

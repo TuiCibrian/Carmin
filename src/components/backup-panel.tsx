@@ -5,7 +5,7 @@ import { parseData, type AppData } from '../lib/model';
 import { useStore } from '../lib/store';
 import { Button, C, Slab, ui } from './ui';
 
-const describe = (d: AppData) => `${d.stats.length} estadísticas, ${d.activities.length} actividades y ${d.log.length} registros`;
+const describe = (d: AppData) => `${d.stats.length} estadísticas, ${d.activities.length} actividades, ${d.tasks.length} tareas pendientes y ${d.log.length} registros`;
 
 export function BackupPanel() {
   const { data, update } = useStore();

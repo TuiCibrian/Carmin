@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
-import type { Gain } from '../lib/model';
+import { FIRST_CAP, recap, titleFor, type Gain, type Outcome, type RankUp as Rise } from '../lib/game';
+import type { LogEntry } from '../lib/model';
 import { Button, C, DISPLAY, Slab, ui } from './ui';
 
 /** Va de 0 a 1 al montarse; con «reducir movimiento» activado salta directamente al final. */
@@ -46,7 +47,7 @@ function GainRow({ gain }: { gain: Gain }) {
   );
 }
 
-function RankUp({ gain, onNext }: { gain: Gain; onNext: () => void }) {
+function RankUp({ gain, onNext }: { gain: Rise; onNext: () => void }) {
   const burst = useEntrance(0, 420);
   const slam = useEntrance(180, 300);
   const reveal = useEntrance(520, 320);
@@ -65,9 +66,9 @@ function RankUp({ gain, onNext }: { gain: Gain; onNext: () => void }) {
           <Text accessibilityRole="header" style={styles.rank}>Rango {gain.after}</Text>
         </Animated.View>
         <Animated.View style={{ alignItems: 'center', gap: 6, opacity: reveal, transform: [{ translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }}>
-          <Text style={styles.old}>{gain.stat.ranks[gain.before - 1]}</Text>
+          <Text style={styles.old}>{titleFor(gain.stat, gain.before)}</Text>
           <Slab color={C.text} style={{ paddingHorizontal: 28, paddingVertical: 6, marginBottom: 34 }}>
-            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.title}>{gain.stat.ranks[gain.after - 1]}</Text>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.title}>{titleFor(gain.stat, gain.after)}</Text>
           </Slab>
           <Button light label="Continuar" onPress={onNext} />
         </Animated.View>
@@ -76,18 +77,58 @@ function RankUp({ gain, onNext }: { gain: Gain; onNext: () => void }) {
   );
 }
 
-/** Primero los puntos ganados y después, si los hay, cada subida de rango a pantalla completa. */
-export function Celebration({ name, gains, onUndo, onClose }: { name: string; gains: Gain[]; onUndo: () => void; onClose: () => void }) {
+/** Todas las estadísticas han llegado al 5: se abren los niveles 6 a 10. */
+function Unlock({ log, onNext }: { log: LogEntry[]; onNext: () => void }) {
+  const burst = useEntrance(0, 420);
+  const slam = useEntrance(180, 300);
+  const reveal = useEntrance(620, 320);
+  const { days, count, favorite } = recap(log);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.gold, overflow: 'hidden' }}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: burst, transform: [{ scale: 1.5 }, { rotate: burst.interpolate({ inputRange: [0, 1], outputRange: ['35deg', '0deg'] }) }] }]}>
+        <Svg width="100%" height="100%" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+          {RAYS.map((points) => <Polygon key={points} points={points} fill="#F2A900" />)}
+        </Svg>
+      </Animated.View>
+      <SafeAreaView style={styles.center}>
+        <Animated.View style={{ alignItems: 'center', opacity: slam, transform: [{ rotate: '-6deg' }, { scale: slam.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }] }}>
+          <Slab color={C.ink} style={{ paddingHorizontal: 26, paddingVertical: 4 }}>
+            <Text style={[styles.stat, { color: C.gold }]}>Todas al {FIRST_CAP}</Text>
+          </Slab>
+          <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={[styles.rank, { color: C.ink, fontSize: 68, lineHeight: 104 }]}>Despertar</Text>
+        </Animated.View>
+        <Animated.View style={{ gap: 18, alignItems: 'center', opacity: reveal, transform: [{ translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }}>
+          <Slab color={C.ink} style={{ padding: 24, gap: 8 }}>
+            <Text style={ui.name}>Se abren los niveles 6 a 10</Text>
+            <Text style={ui.text}>{days === 1 ? '1 día' : `${days} días`} de camino y {count} registros.</Text>
+            <Text style={ui.text}>Lo que más has hecho: {favorite}.</Text>
+            <Text style={ui.dim}>Lo que seguiste haciendo mientras esperabas también contaba.</Text>
+          </Slab>
+          <Button label="Continuar" onPress={onNext} />
+        </Animated.View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+/** Los puntos ganados, después el desbloqueo si toca y cada subida de rango a pantalla completa. */
+export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcome; log: LogEntry[]; onUndo: () => void; onClose: () => void }) {
   const [step, setStep] = useState(0);
-  const rankUps = gains.filter((g) => g.after > g.before);
-  const next = () => (step < rankUps.length ? setStep(step + 1) : onClose());
+  const { entry, gains, rankUps, unlocked } = outcome;
+  // El rango 5 que abre el resto va antes del desbloqueo; los que suben gracias a él, después.
+  const opener = unlocked ? rankUps.filter((r) => r.before < FIRST_CAP).map((r) => ({ ...r, after: Math.min(r.after, FIRST_CAP) })) : rankUps;
+  const later = unlocked ? rankUps.filter((r) => r.after > FIRST_CAP).map((r) => ({ ...r, before: FIRST_CAP })) : [];
+  const screens: (Rise | 'unlock')[] = [...opener, ...(unlocked ? (['unlock'] as const) : []), ...later];
+  const next = () => (step < screens.length ? setStep(step + 1) : onClose());
+  const screen = screens[step - 1];
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={next}>
       {step === 0 ? (
         <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#000D' }}>
           <Slab edge={C.accent} style={{ padding: 26, gap: 14, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
-            <Text style={ui.text}>{name}</Text>
+            <Text style={ui.text}>{entry.name}</Text>
             {gains.map((g) => <GainRow key={g.stat.id} gain={g} />)}
+            {entry.bonus && <Text style={ui.dim}>Incluye +1 por la stat de la semana.</Text>}
             <View style={ui.row}>
               <Button label="Continuar" onPress={next} />
               <Button quiet label="Deshacer" onPress={onUndo} />
@@ -95,7 +136,7 @@ export function Celebration({ name, gains, onUndo, onClose }: { name: string; ga
           </Slab>
         </View>
       ) : (
-        <RankUp key={step} gain={rankUps[step - 1]} onNext={next} />
+        screen === 'unlock' ? <Unlock key={step} log={log} onNext={next} /> : <RankUp key={step} gain={screen} onNext={next} />
       )}
     </Modal>
   );

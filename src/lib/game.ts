@@ -1,0 +1,201 @@
+import type { Activity, AppData, LogEntry, Points, Stat } from './model';
+
+/** Puntos para pasar de cada nivel al siguiente, antes de ajustar la dificultad. */
+export const COSTS = [20, 30, 50, 80, 100, 120, 140, 160, 180];
+export const FIRST_CAP = 5; // techo hasta que todas las estadísticas llegan a él
+export const LAST_RANK = COSTS.length + 1;
+const DAY = 86_400_000;
+const WINDOW = 28 * DAY;
+const WARM_UP = 14 * DAY; // antes de esto no hay datos para comparar
+const MIN_POINTS = 20;
+const GLOW_FULL = 7 * DAY;
+const GLOW_OFF = 21 * DAY;
+
+const HIGH_TITLES: Record<string, string[]> = {
+  conocimiento: ['Lúcido', 'Visionario', 'Iluminado', 'Oráculo', 'Omnisciente'],
+  agallas: ['Intrépido', 'Heroico', 'Épico', 'Titánico', 'Legendario'],
+  destreza: ['Preciso', 'Magistral', 'Fulgurante', 'Sublime', 'Perfecto'],
+  amabilidad: ['Protector', 'Altruista', 'Inspirador', 'Angelical', 'Santo'],
+  encanto: ['Cautivador', 'Deslumbrante', 'Hipnótico', 'Icónico', 'Mítico'],
+};
+const GENERIC_HIGH = ['Virtuoso', 'Gran maestro', 'Élite', 'Leyenda', 'Mito'];
+
+export function titleFor(stat: Stat, rank: number): string {
+  return rank <= FIRST_CAP ? stat.ranks[rank - 1] : (HIGH_TITLES[stat.id] ?? GENERIC_HIGH)[rank - FIRST_CAP - 1];
+}
+
+export type Glow = 'on' | 'fading' | 'off';
+export type StatView = {
+  stat: Stat;
+  rank: number;
+  /** Avance hacia el siguiente rango, de 0 a 1. */
+  ratio: number;
+  /** Puntos que faltan; 0 si está en su techo. */
+  remaining: number;
+  /** Porcentaje que se suma o resta al coste del siguiente rango. */
+  adjust: number;
+  /** null si aún no se ha trabajado nunca. */
+  glow: Glow | null;
+};
+export type Game = {
+  stats: StatView[];
+  unlocked: boolean;
+  cap: number;
+  /** Estadística de la semana, y si su punto extra sigue disponible. */
+  weekly: { stat: Stat; ready: boolean } | null;
+};
+
+/** Lunes a las 00:00, hora local, de la semana de `at`. */
+export function weekStart(at: number): number {
+  const d = new Date(at);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.getTime();
+}
+function nextWeek(at: number): number {
+  const d = new Date(at);
+  d.setDate(d.getDate() + 7);
+  return d.getTime();
+}
+
+/** Puntos de cada estadística en los 28 días anteriores a `end`. */
+function recent(log: LogEntry[], end: number, inclusive: boolean): Points {
+  const out: Points = {};
+  for (let i = log.length - 1; i >= 0; i--) {
+    const { at, points } = log[i];
+    if (inclusive ? at > end : at >= end) continue;
+    if (at < end - WINDOW) break;
+    for (const [id, n] of Object.entries(points)) out[id] = (out[id] ?? 0) + n;
+  }
+  return out;
+}
+
+type Life = { id: string; createdAt?: number; removedAt?: number };
+type Slot = { rank: number; have: number; cost: number };
+
+/**
+ * Recalcula la partida entera desde el historial. Nada de esto se guarda, así que
+ * deshacer, borrar un registro o reiniciar siempre dejan un estado coherente.
+ */
+export function play(data: AppData, now: number): Game {
+  const log = [...data.log].reverse().sort((a, b) => a.at - b.at);
+  const lives: Life[] = [...data.stats, ...data.removed];
+  const slots = new Map<string, Slot>(lives.map((s) => [s.id, { rank: 1, have: 0, cost: COSTS[0] }]));
+  const alive = (at: number) => lives.filter((s) => (s.createdAt ?? 0) <= at && (s.removedAt === undefined || at < s.removedAt));
+  let unlocked = false;
+
+  /** De 0,75 (descuidada) a 1,3 (la que más avanza), según su parte de los puntos recientes. */
+  const factors = (at: number, inclusive: boolean) => {
+    const live = alive(at);
+    const points = recent(log, at, inclusive);
+    const total = live.reduce((sum, s) => sum + (points[s.id] ?? 0), 0);
+    const known = at >= data.adaptiveFrom && log.length > 0 && log[0].at <= at - WARM_UP && total >= MIN_POINTS;
+    return (id: string) => {
+      if (!known) return 1;
+      const ratio = ((points[id] ?? 0) / total) * live.length;
+      return Math.round(Math.min(1.3, Math.max(0.75, Math.sqrt(ratio))) * 20) / 20;
+    };
+  };
+  const price = (rank: number, factor: number) => (rank === LAST_RANK ? 0 : Math.round(COSTS[rank - 1] * factor));
+
+  /** Sube los rangos que toquen. Con el techo puesto, lo que sobra se guarda hasta llenar un nivel. */
+  const settle = (at: number) => {
+    let factor: ((id: string) => number) | null = null;
+    const climb = (cap: number) => {
+      for (const [id, s] of slots) {
+        while (s.rank < cap && s.have >= s.cost) {
+          s.have -= s.cost;
+          s.rank++;
+          s.cost = price(s.rank, (factor ??= factors(at, true))(id));
+        }
+        if (s.rank === cap) s.have = Math.min(s.have, s.cost);
+      }
+    };
+    climb(unlocked ? LAST_RANK : FIRST_CAP);
+    if (!unlocked && alive(at).every((s) => slots.get(s.id)!.rank === FIRST_CAP)) {
+      unlocked = true;
+      climb(LAST_RANK);
+    }
+  };
+
+  const events: { at: number; order: number; run: () => void }[] = [];
+  for (const e of log)
+    events.push({ at: e.at, order: 2, run: () => {
+      for (const [id, n] of Object.entries(e.points)) { const s = slots.get(id); if (s) s.have += n; }
+      settle(e.at);
+    } });
+  for (const { removedAt } of data.removed) events.push({ at: removedAt, order: 1, run: () => settle(removedAt) });
+  if (log.length > 0)
+    for (let w = nextWeek(weekStart(Math.max(log[0].at, data.adaptiveFrom))); w <= now; w = nextWeek(w)) {
+      const at = w;
+      // La revisión semanal solo abarata: la meta nunca se aleja a mitad de un rango.
+      // Deja al menos un punto por ganar, para que ningún rango suba sin que lo celebres.
+      events.push({ at, order: 0, run: () => {
+        const f = factors(at, false);
+        for (const [id, s] of slots) s.cost = Math.min(s.cost, Math.max(s.have + 1, price(s.rank, f(id))));
+      } });
+    }
+  events.sort((a, b) => a.at - b.at || a.order - b.order).forEach((e) => e.run());
+
+  const cap = unlocked ? LAST_RANK : FIRST_CAP;
+  const stats = data.stats.map((stat): StatView => {
+    const s = slots.get(stat.id)!;
+    const last = log.findLast((e) => e.points[stat.id] > 0)?.at;
+    const idle = last === undefined ? 0 : now - last;
+    const glow = last === undefined ? null : idle < GLOW_FULL ? 'on' : idle < GLOW_OFF ? 'fading' : 'off';
+    if (s.rank >= cap) return { stat, rank: s.rank, ratio: 1, remaining: 0, adjust: 0, glow };
+    return { stat, rank: s.rank, ratio: s.have / s.cost, remaining: s.cost - s.have, adjust: Math.round((s.cost / COSTS[s.rank - 1] - 1) * 100), glow };
+  });
+  return { stats, unlocked, cap, weekly: weeklyStat(log, stats, cap, now) };
+}
+
+/** La más floja de las últimas semanas entre las que aún pueden subir. Cambia los lunes. */
+function weeklyStat(log: LogEntry[], stats: StatView[], cap: number, now: number): Game['weekly'] {
+  const monday = weekStart(now);
+  if (log.length === 0 || log[0].at >= monday) return null;
+  const given = log.find((e) => e.bonus !== undefined && e.at >= monday && e.at < nextWeek(monday));
+  const chosen = given && stats.find((s) => s.stat.id === given.bonus);
+  if (chosen) return { stat: chosen.stat, ready: false };
+  const points = recent(log, monday, false);
+  const [first] = stats.filter((s) => s.rank < cap).sort((a, b) => (points[a.stat.id] ?? 0) - (points[b.stat.id] ?? 0));
+  return first ? { stat: first.stat, ready: !given } : null;
+}
+
+/** La actividad que más sube una estadística. */
+export function suggestion(data: AppData, statId: string): Activity | undefined {
+  return data.activities.filter((a) => a.points[statId] > 0).sort((a, b) => b.points[statId] - a.points[statId])[0];
+}
+
+export type Gain = { stat: Stat; points: number };
+export type RankUp = { stat: Stat; before: number; after: number };
+export type Outcome = { entry: LogEntry; gains: Gain[]; rankUps: RankUp[]; unlocked: boolean };
+
+/** Prepara el registro de algo recién hecho, con el punto extra de la semana si toca, y qué provoca. */
+export function register(data: AppData, item: Activity, id: string, at = Date.now()): Outcome {
+  const before = play(data, at);
+  const { weekly } = before;
+  const entry: LogEntry = { id, at, name: item.name, points: item.points };
+  if (weekly?.ready && item.points[weekly.stat.id] > 0) {
+    entry.points = { ...item.points, [weekly.stat.id]: item.points[weekly.stat.id] + 1 };
+    entry.bonus = weekly.stat.id;
+  }
+  const after = play({ ...data, log: [entry, ...data.log] }, at);
+  return {
+    entry,
+    gains: data.stats.filter((s) => entry.points[s.id] > 0).map((stat) => ({ stat, points: entry.points[stat.id] })),
+    rankUps: after.stats
+      .map((s, i) => ({ stat: s.stat, before: before.stats[i].rank, after: s.rank }))
+      .filter((r) => r.after > r.before),
+    unlocked: after.unlocked && !before.unlocked,
+  };
+}
+
+/** Repaso del camino recorrido, para la pantalla de desbloqueo. */
+export function recap(log: LogEntry[]): { days: number; count: number; favorite: string } {
+  const times = log.map((e) => e.at);
+  const counts = new Map<string, number>();
+  for (const e of log) counts.set(e.name, (counts.get(e.name) ?? 0) + 1);
+  const [favorite = ''] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? [];
+  const days = log.length ? Math.floor((Math.max(...times) - Math.min(...times)) / DAY) + 1 : 0;
+  return { days, count: log.length, favorite };
+}

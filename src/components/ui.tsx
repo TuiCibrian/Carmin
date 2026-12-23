@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 
-export const C = { bg: '#120A0C', card: '#241418', line: '#5A303A', text: '#FFF6F2', dim: '#C9ACB0', accent: '#E0123A', ink: '#120A0C' };
+export const C = { bg: '#120A0C', card: '#241418', line: '#5A303A', text: '#FFF6F2', dim: '#C9ACB0', accent: '#E0123A', ink: '#120A0C', gold: '#FFC933' };
 export const DISPLAY = 'Anton';
 
 /** Panel inclinado: el fondo se tuerce, el contenido queda recto. */
@@ -36,10 +36,11 @@ export function Screen({ title, children }: { title: string; children: ReactNode
   );
 }
 
-export function Button({ label, onPress, disabled, quiet, light }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean; light?: boolean }) {
+export function Button({ label, accessibilityLabel, onPress, disabled, quiet, light }: { label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; quiet?: boolean; light?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [ui.button, (pressed || disabled) && { opacity: 0.45 }]}>

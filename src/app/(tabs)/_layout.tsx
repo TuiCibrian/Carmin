@@ -3,7 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 import { C, DISPLAY } from '../../components/ui';
 
 const TABS = [
-  { name: 'index', title: 'Perfil', d: 'M12 2l10 7.5-4 12H6l-4-12z' },
+  { name: 'index', title: 'Perfil', d: 'M12 2.5l2.8 6.2 6.7.7-5 4.5 1.4 6.6-5.9-3.4-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z' },
   { name: 'registrar', title: 'Registrar', d: 'M12 4v16M4 12h16' },
   { name: 'historial', title: 'Historial', d: 'M4 6h16M4 12h16M4 18h10' },
   { name: 'editar', title: 'Editar', d: 'M4 20l1-5L16 4l4 4L9 19z' },
