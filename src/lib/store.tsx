@@ -25,12 +25,12 @@ function load(): AppData {
 }
 
 /** Copias ilegibles y fecha de la última copia: no forman parte de los datos, pero también son tuyas. */
-export function clearLeftovers(): void {
+function clearLeftovers(): void {
   const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
   for (const key of keys) if (key?.startsWith(`${KEY}.backup.`) || key === BACKUP_DATE) localStorage.removeItem(key);
 }
 
-type Store = { data: AppData; game: Game; now: number; update: (fn: (d: AppData) => AppData) => void };
+type Store = { data: AppData; game: Game; now: number; update: (fn: (d: AppData) => AppData) => void; /** Lo que había antes de reiniciar todo, hasta que se cierre la app. */ wiped: AppData | null; wipe: () => void; unwipe: () => void };
 const Context = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -50,7 +50,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next;
     });
   };
-  return <Context value={{ data, game, now, update }}>{children}</Context>;
+  const [wiped, setWiped] = useState<AppData | null>(null);
+  const wipe = () => { setWiped(data); clearLeftovers(); update(() => DEFAULT_DATA); };
+  const unwipe = () => { if (wiped) update(() => wiped); setWiped(null); };
+  return <Context value={{ data, game, now, update, wiped, wipe, unwipe }}>{children}</Context>;
 }
 
 export function useStore(): Store {

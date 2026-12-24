@@ -58,7 +58,7 @@ export function WebNotices() {
         <Slab edge={C.gold} style={ui.card}>
           <Txt kind="name">Guarda una copia</Txt>
           <Txt>Tu progreso vive solo en este dispositivo y llevas {age} días sin guardar una copia.</Txt>
-          <View style={ui.row}><Button quiet label="Ir a Editar" onPress={() => router.navigate('/editar')} /></View>
+          <View style={ui.row}><Button quiet label="Ir a Ajustes" onPress={() => router.navigate('/editar')} /></View>
         </Slab>
       )}
     </>

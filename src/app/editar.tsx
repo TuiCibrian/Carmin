@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { BackupPanel } from '../../components/backup-panel';
-import { PointsPicker } from '../../components/points-form';
-import { ResetPanel } from '../../components/reset-panel';
-import { StatForm } from '../../components/stat-form';
-import { ThemePicker } from '../../components/theme-picker';
-import { useTheme } from '../../components/theme';
-import { Button, ConfirmButton, Screen, Slab, Txt } from '../../components/ui';
-import { WebUpdates } from '../../components/web-app';
-import { addStat, editStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, removeStat, type Activity } from '../../lib/model';
-import { useStore } from '../../lib/store';
+import { BackupPanel } from '../components/backup-panel';
+import { PointsPicker } from '../components/points-form';
+import { ResetPanel } from '../components/reset-panel';
+import { StatForm } from '../components/stat-form';
+import { ThemePicker } from '../components/theme-picker';
+import { useTheme } from '../components/theme';
+import { Button, ConfirmButton, Screen, Slab, Txt } from '../components/ui';
+import { WebUpdates } from '../components/web-app';
+import { addStat, editStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, removeStat, type Activity } from '../lib/model';
+import { useStore } from '../lib/store';
 
 const NEW = 'new';
 
@@ -48,7 +48,7 @@ function NewItem({ label, onAdd }: { label: string; onAdd: (name: string) => voi
   );
 }
 
-export default function Editar() {
+export default function Ajustes() {
   const { ui } = useTheme();
   const { data, update } = useStore();
   const [open, setOpen] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export default function Editar() {
     }));
 
   return (
-    <Screen title="Editar">
+    <Screen back title="Ajustes">
       <ThemePicker />
 
       <Txt kind="heading">Estadísticas</Txt>

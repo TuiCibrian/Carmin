@@ -66,7 +66,7 @@ export function Portrait({ name, photo, size, color }: { name: string; photo?: s
   const { round, inset, turn, draw } = PORTRAIT[theme.id];
   const inner = size * (1 - 2 * inset);
   return (
-    <View accessible accessibilityLabel={uri ? `Foto de ${name}` : `${name}, sin foto`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${turn}deg` }] }}>
+    <View accessible accessibilityLabel={!name.trim() ? (uri ? 'Tu foto' : 'Sin foto') : uri ? `Foto de ${name}` : `${name}, sin foto`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${turn}deg` }] }}>
       <Shape draw={draw(tint)} />
       <View style={{ width: inner, height: inner, borderRadius: inner * round, overflow: 'hidden', backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
         {uri ? (

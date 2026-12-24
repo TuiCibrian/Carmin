@@ -477,7 +477,9 @@ function FinaleScreen({ card, onNext }: { card: Finale; onNext: () => void }) {
         <Ring delay={boom} color={C.gold} size={w * 1.7} />
         {world && <Crown radius={Math.min(w * 1.06, width / 2 - 24)} delay={boom} />}
         <Animated.View style={{ opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [height * 0.4, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }] }}>
-          <Float delay={boom}>{world ? <ArcanaCard arcana={arcana} width={w} color={C.gold} /> : <Shining width={w} />}</Float>
+          <Float delay={boom}>{world ? <ArcanaCard arcana={arcana} width={w} color={C.gold} /> : <Shining width={w} />}
+            <View style={{ position: 'absolute', right: -w * 0.3, bottom: -w * 0.14 }}><Portrait name={data.profile?.name ?? SELF} photo={data.profile?.photo} size={w * 0.62} color={C.gold} /></View>
+          </Float>
         </Animated.View>
       </View>
       <Slam delay={700}><Plate face={C.ink}><FitText text={`${SELF} · ${world ? arcana.name : UNIVERSE.name}`} width={width - 110} max={28} color={C.gold} /></Plate></Slam>

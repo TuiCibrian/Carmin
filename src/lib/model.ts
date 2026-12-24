@@ -1,5 +1,6 @@
 import { WORLD, type Finale } from './dialogues.ts';
 import { allSuits, readCard, type Minor, type Suit } from './minor.ts';
+import { isProfile, type Profile } from './profile.ts';
 import { DECK, type Arcana } from './tarot.ts';
 
 export type Points = Record<string, number>;
@@ -32,8 +33,10 @@ export type AppData = {
   cardPhotos: Record<string, string>;
   /** La dificultad solo se adapta desde aquí: lo ganado antes de la 1.3 conserva su rango. */
   adaptiveFrom: number;
-  /** Aspecto elegido en Editar; sin él, el de siempre. */
+  /** Aspecto elegido en Ajustes; sin él, el de siempre. */
   theme?: string;
+  /** Tus datos; sin ellos, la app empieza por la bienvenida. */
+  profile?: Profile;
 };
 
 export const BASE_TITLES = 5;
@@ -183,7 +186,7 @@ export function freeArcana(data: AppData, linkId?: string): Arcana[] {
 }
 /** Identificadores de todas las fotos en uso. */
 export function photoIds(data: AppData): string[] {
-  return [...[...data.links, ...data.arcana, ...data.minors].flatMap((x) => (x.photo ? [x.photo] : [])), ...Object.values(data.cardPhotos)];
+  return [...[...data.links, ...data.arcana, ...data.minors].flatMap((x) => (x.photo ? [x.photo] : [])), ...Object.values(data.cardPhotos), ...(data.profile?.photo ? [data.profile.photo] : [])];
 }
 
 export function resetProgress(data: AppData): AppData {
@@ -287,7 +290,7 @@ function checkData(d: unknown): AppData {
     Array.isArray(d.stats) && d.stats.length >= MIN_STATS && d.stats.length <= MAX_STATS &&
     d.stats.every((s) => isObject(s) && isText(s.id) && isText(s.name) && isText(s.color) && /^#[0-9a-f]{6}$/i.test(s.color) &&
       Array.isArray(s.ranks) && (s.ranks.length === BASE_TITLES || s.ranks.length === ALL_TITLES) && s.ranks.every(isText) && isMaybeTime(s.createdAt)) &&
-    isTime(d.adaptiveFrom) && isMaybeText(d.theme) &&
+    isTime(d.adaptiveFrom) && isMaybeText(d.theme) && (d.profile === undefined || isProfile(d.profile)) &&
     Array.isArray(d.removed) && d.removed.every((r) => isObject(r) && isText(r.id) && isTime(r.removedAt) && isMaybeTime(r.createdAt)) &&
     Array.isArray(d.activities) && d.activities.every((a) => isObject(a) && isText(a.id) && isText(a.name) && isPoints(a.points)) &&
     Array.isArray(d.tasks) && d.tasks.every((t) => isObject(t) && isText(t.id) && isText(t.name) && isPoints(t.points)) &&

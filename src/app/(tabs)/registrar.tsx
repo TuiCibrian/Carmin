@@ -62,7 +62,7 @@ export default function Registrar() {
           <Txt>
             {!weekly.ready
               ? 'Hecho: ya tienes el punto extra de esta semana.'
-              : `Es la que menos has trabajado. La primera vez que la subas esta semana te da +1.${idea ? ` Prueba con «${idea.name}».` : ' Crea en Editar una actividad que la suba.'}`}
+              : `Es la que menos has trabajado. La primera vez que la subas esta semana te da +1.${idea ? ` Prueba con «${idea.name}».` : ' Crea en Ajustes una actividad que la suba.'}`}
           </Txt>
         </Slab>
       )}
@@ -99,7 +99,7 @@ export default function Registrar() {
 
       <Txt kind="heading">Actividades</Txt>
       <Txt kind="dim">Toca lo que acabas de hacer.</Txt>
-      {data.activities.length === 0 && <Txt>No hay actividades. Crea una en Editar.</Txt>}
+      {data.activities.length === 0 && <Txt>No hay actividades. Crea una en Ajustes.</Txt>}
       {data.activities.map((a) => {
         const main = mainStat(a.points);
         return (

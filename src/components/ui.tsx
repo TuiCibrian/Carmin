@@ -121,7 +121,7 @@ function Title({ text, own }: { text: string; own?: boolean }) {
   }
 }
 
-export function Screen({ title, own, back, children }: { title: string; own?: boolean; back?: boolean | (() => void); children: ReactNode }) {
+export function Screen({ title, own, back, action, children }: { title: string; own?: boolean; back?: boolean | (() => void); /** Botón de la esquina superior derecha. */ action?: ReactNode; children: ReactNode }) {
   const { top } = useSafeAreaInsets();
   const { theme, ui } = useTheme();
   const Ground = GROUND[theme.id];
@@ -131,6 +131,7 @@ export function Screen({ title, own, back, children }: { title: string; own?: bo
       <ScrollView contentContainerStyle={[ui.screen, { paddingTop: top + 18 }]} keyboardShouldPersistTaps="handled">
         {back && <View style={ui.row}><Button quiet label="‹ Volver" accessibilityLabel="Volver" onPress={back === true ? goBack : back} /></View>}
         <Title text={title} own={own} />
+        {action && <View style={{ position: 'absolute', top: top + 18, right: 20 }}>{action}</View>}
         {children}
       </ScrollView>
     </View>

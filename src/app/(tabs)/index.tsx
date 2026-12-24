@@ -16,13 +16,13 @@ function difficulty({ adjust }: StatView): string | null {
   return null;
 }
 
-export default function Perfil() {
+export default function Stats() {
   const { C, ui } = useTheme();
   const { game } = useStore();
   const { stats, cap, unlocked, weekly } = game;
   const maxed = stats.filter((s) => s.rank === cap).length;
   return (
-    <Screen title="Perfil">
+    <Screen title="Stats">
       <WebNotices />
       <StarChart game={game} />
       {unlocked && stats.some((s) => s.stat.ranks.length === BASE_TITLES) && (

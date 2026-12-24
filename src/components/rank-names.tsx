@@ -116,7 +116,7 @@ export function NameAllRanks({ onDone }: { onDone: () => void }) {
       <Txt>Ahora hay {ALL_TITLES} rangos. Los {FIRST_CAP} primeros son los tuyos y los demás, una propuesta: cámbialos o arrástralos por las tres rayas para reordenarlos.</Txt>
       <RankFields names={names} onChange={setNames} color={stat.color} />
       <View style={ui.row}><Button label={last ? 'Terminar' : 'Guardar y seguir'} disabled={names.some((n) => !n.trim())} onPress={next} /></View>
-      <Txt kind="dim">Podrás cambiarlos cuando quieras en Editar.</Txt>
+      <Txt kind="dim">Podrás cambiarlos cuando quieras en Ajustes.</Txt>
     </Slab>
   );
 }

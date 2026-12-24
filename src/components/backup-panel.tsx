@@ -10,7 +10,8 @@ import { Button, Slab, Txt } from './ui';
 
 const describe = (d: AppData) => `${d.stats.length} estadísticas, ${d.activities.length} actividades, ${d.tasks.length} actividades de una vez, ${d.links.length + d.minors.length} Social Links y ${d.log.length} registros`;
 
-export function BackupPanel() {
+/** `restoreOnly`: en la bienvenida solo tiene sentido recuperar una copia. */
+export function BackupPanel({ restoreOnly }: { restoreOnly?: boolean }) {
   const { ui } = useTheme();
   const { data, update } = useStore();
   const [message, setMessage] = useState('');
@@ -54,8 +55,8 @@ export function BackupPanel() {
       console.warn(e);
       return setMessage('No hay espacio para las fotos de la copia. Tus datos no han cambiado.');
     }
-    // Las copias anteriores a los temas no traen ninguno: se queda el que tienes puesto.
-    replace({ ...next, theme: next.theme ?? data.theme }, data, 'Copia restaurada.');
+    // Las copias antiguas no traen tema ni perfil: se quedan los que tienes puestos.
+    replace({ ...next, theme: next.theme ?? data.theme, profile: next.profile ?? data.profile }, data, 'Copia restaurada.');
   };
   const replace = (next: AppData, undo: AppData | null, text: string) => {
     update(() => next);
@@ -66,10 +67,10 @@ export function BackupPanel() {
 
   return (
     <>
-      <Txt kind="heading">Copia de seguridad</Txt>
+      {!restoreOnly && <Txt kind="heading">Copia de seguridad</Txt>}
       <Slab style={ui.card}>
-        <Txt kind="dim">Guarda un archivo con todo tu progreso, por ejemplo en Drive, y recupéralo en cualquier móvil.</Txt>
-        {data.links.length + data.minors.length > 0 && <Txt kind="dim">Incluye los nombres, fotos y recuerdos de tus Social Links: guárdalo en un sitio privado.</Txt>}
+        <Txt kind="dim">{restoreOnly ? '¿Ya usabas Carmin? Recupera aquí tu copia de seguridad.' : 'Guarda un archivo con todo tu progreso, por ejemplo en Drive, y recupéralo en cualquier móvil.'}</Txt>
+        {!restoreOnly && <Txt kind="dim">Incluye tu perfil y los nombres, fotos y recuerdos de tus Social Links: guárdalo en un sitio privado.</Txt>}
         {candidate ? (
           <>
             <Txt>La copia tiene {describe(candidate.data)}.</Txt>
@@ -81,7 +82,7 @@ export function BackupPanel() {
           </>
         ) : (
           <View style={ui.row}>
-            <Button label="Guardar copia" onPress={save} />
+            {!restoreOnly && <Button label="Guardar copia" onPress={save} />}
             <Button quiet label="Restaurar copia" onPress={pick} />
           </View>
         )}

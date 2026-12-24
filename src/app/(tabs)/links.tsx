@@ -27,7 +27,7 @@ export default function Links() {
       <Slab key={card} edge={C.gold} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
         <View style={{ width: 104, height: 122 }}>
           {card === 'universe' ? <UniverseCard width={70} /> : <ArcanaCard arcana={arcana} width={70} color={C.gold} />}
-          <View style={{ position: 'absolute', right: 0, bottom: 0 }}><Portrait name={SELF} size={62} color={C.gold} /></View>
+          <View style={{ position: 'absolute', right: 0, bottom: 0 }}><Portrait name={data.profile?.name ?? SELF} photo={data.profile?.photo} size={62} color={C.gold} /></View>
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Txt kind="name">{SELF}</Txt>
