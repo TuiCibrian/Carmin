@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { BackupPanel } from '../components/backup-panel';
@@ -6,6 +7,7 @@ import { ResetPanel } from '../components/reset-panel';
 import { StatForm } from '../components/stat-form';
 import { ThemePicker } from '../components/theme-picker';
 import { useTheme } from '../components/theme';
+import { Spot, Tour } from '../components/tour';
 import { Button, ConfirmButton, Screen, Slab, Txt } from '../components/ui';
 import { WebUpdates } from '../components/web-app';
 import { addStat, editStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, removeStat, type Activity } from '../lib/model';
@@ -63,10 +65,12 @@ export default function Ajustes() {
 
   return (
     <Screen back title="Ajustes">
-      <ThemePicker />
+      <Spot id="theme" style={{ gap: 14 }}><ThemePicker /></Spot>
 
-      <Txt kind="heading">Estadísticas</Txt>
-      <Txt kind="dim">Entre {MIN_STATS} y {MAX_STATS}. Cambia su nombre, su color y cómo se llaman sus rangos.</Txt>
+      <Spot id="set-stats" style={{ gap: 14 }}>
+        <Txt kind="heading">Estadísticas</Txt>
+        <Txt kind="dim">Entre {MIN_STATS} y {MAX_STATS}. Cambia su nombre, su color y cómo se llaman sus rangos.</Txt>
+      </Spot>
       {data.stats.map((s) =>
         statForm === s.id ? (
           <StatForm
@@ -89,7 +93,7 @@ export default function Ajustes() {
         data.stats.length < MAX_STATS && <View style={ui.row}><Button label="Nueva estadística" onPress={() => setStatForm(NEW)} /></View>
       )}
 
-      <Txt kind="heading">Actividades</Txt>
+      <Spot id="set-activities" style={{ gap: 14 }}><Txt kind="heading">Actividades</Txt>
       <NewItem
         label="Nueva actividad"
         onAdd={(name) => {
@@ -97,7 +101,7 @@ export default function Ajustes() {
           update((d) => ({ ...d, activities: [{ id, name, points: {} }, ...d.activities] }));
           setOpen(id);
         }}
-      />
+      /></Spot>
       {data.activities.map((a) =>
         open === a.id ? (
           <Slab key={a.id} style={ui.card}>
@@ -119,9 +123,15 @@ export default function Ajustes() {
         ),
       )}
 
-      <BackupPanel />
+      <Spot id="backup" style={{ gap: 14 }}><BackupPanel /></Spot>
       <WebUpdates />
+      <Txt kind="heading">Tutorial</Txt>
+      <Slab style={ui.card}>
+        <Txt kind="dim">Vuelve a ver las explicaciones de cada pantalla. No cambia nada de lo tuyo.</Txt>
+        <View style={ui.row}><Button quiet label="Ver el tutorial otra vez" onPress={() => { router.dismissTo('/'); update((d) => ({ ...d, tour: [] })); }} /></View>
+      </Slab>
       <ResetPanel />
+      <Tour id="ajustes" />
     </Screen>
   );
 }

@@ -55,8 +55,8 @@ export function BackupPanel({ restoreOnly }: { restoreOnly?: boolean }) {
       console.warn(e);
       return setMessage('No hay espacio para las fotos de la copia. Tus datos no han cambiado.');
     }
-    // Las copias antiguas no traen tema ni perfil: se quedan los que tienes puestos.
-    replace({ ...next, theme: next.theme ?? data.theme, profile: next.profile ?? data.profile }, data, 'Copia restaurada.');
+    // Las copias antiguas no traen tema, perfil ni tutorial: se quedan los que tienes puestos.
+    replace({ ...next, theme: next.theme ?? data.theme, profile: next.profile ?? data.profile, tour: next.tour ?? data.tour }, data, 'Copia restaurada.');
   };
   const replace = (next: AppData, undo: AppData | null, text: string) => {
     update(() => next);

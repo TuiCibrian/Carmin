@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Celebration } from '../../components/celebration';
 import { TaskForm } from '../../components/points-form';
 import { useTheme } from '../../components/theme';
+import { Spot, Tour } from '../../components/tour';
 import { Button, Screen, Slab, Txt } from '../../components/ui';
 import { register, suggestion, type Outcome } from '../../lib/game';
 import { completeTask, newId, undoTask, type Activity, type Points, type Task } from '../../lib/model';
@@ -56,7 +57,7 @@ export default function Registrar() {
   return (
     <Screen title="Registrar">
       {weekly && (
-        <Slab edge={weekly.stat.color} style={ui.card}>
+        <Spot id="weekly"><Slab edge={weekly.stat.color} style={ui.card}>
           <Txt kind="dim">Stat de la semana</Txt>
           <Txt kind="name" style={{ color: weekly.stat.color }}>{weekly.stat.name}</Txt>
           <Txt>
@@ -64,16 +65,16 @@ export default function Registrar() {
               ? 'Hecho: ya tienes el punto extra de esta semana.'
               : `Es la que menos has trabajado. La primera vez que la subas esta semana te da +1.${idea ? ` Prueba con «${idea.name}».` : ' Crea en Ajustes una actividad que la suba.'}`}
           </Txt>
-        </Slab>
+        </Slab></Spot>
       )}
       <Txt kind="heading">Actividades de una vez</Txt>
       <Txt kind="dim">Dan sus puntos al completarlas y desaparecen de la lista.</Txt>
       {form === NEW ? (
         <TaskForm stats={data.stats} onSave={(name, points) => saveTask(null, name, points)} onCancel={() => setForm(null)} />
       ) : (
-        <View style={ui.row}>
+        <Spot id="once" style={ui.row}>
           <Button label="Nueva actividad de una vez" onPress={() => setForm(NEW)} />
-        </View>
+        </Spot>
       )}
       {data.tasks.map((t) =>
         form === t.id ? (
@@ -100,9 +101,9 @@ export default function Registrar() {
       <Txt kind="heading">Actividades</Txt>
       <Txt kind="dim">Toca lo que acabas de hacer.</Txt>
       {data.activities.length === 0 && <Txt>No hay actividades. Crea una en Ajustes.</Txt>}
-      {data.activities.map((a) => {
+      {data.activities.map((a, i) => {
         const main = mainStat(a.points);
-        return (
+        const row = (
           <Pressable key={a.id} accessibilityRole="button" disabled={!main} onPress={() => add(a)}>
             {({ pressed }) => (
               <Slab pressed={pressed} edge={main?.color ?? C.line} style={ui.card}>
@@ -112,8 +113,10 @@ export default function Registrar() {
             )}
           </Pressable>
         );
+        return i === 0 ? <Spot key={a.id} id="activity">{row}</Spot> : row;
       })}
 
+      <Tour id="registrar" />
       {result && <Celebration key={result.outcome.entry.id} outcome={result.outcome} log={data.log} onUndo={undo} onClose={() => setResult(null)} />}
     </Screen>
   );

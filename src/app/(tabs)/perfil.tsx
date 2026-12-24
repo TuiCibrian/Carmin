@@ -5,6 +5,7 @@ import { ArcanaCard, Portrait } from '../../components/card-art';
 import { Columns, StatBars } from '../../components/charts';
 import { ProfileArcana } from '../../components/profile-arcana';
 import { useTheme } from '../../components/theme';
+import { Spot, Tour } from '../../components/tour';
 import { Button, FitText, Plate, Screen, Slab, Txt } from '../../components/ui';
 import { linkView, recap, titleFor } from '../../lib/game';
 import { age, arcanaFrom, isBirthday, mainSource, pointsOf, streaks, weekdays, weeklyPoints } from '../../lib/profile';
@@ -71,7 +72,7 @@ export default function Perfil() {
   const today = isBirthday(profile.birth ?? '0-0-0', now);
 
   return (
-    <Screen title="Perfil" action={<Gear />}>
+    <Screen title="Perfil" action={<Spot id="gear"><Gear /></Spot>}>
       <Slab edge={C.gold} style={[ui.card, { gap: 14 }]}>
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
           <View style={{ width: arcana ? 164 : 124 }}>
@@ -97,7 +98,7 @@ export default function Perfil() {
 
       <Txt kind="heading">Tus arcanos</Txt>
       <Txt kind="dim">Toca una carta para saber de dónde sale o para que te represente.</Txt>
-      <ProfileArcana profile={profile} />
+      <Spot id="my-arcana" style={{ gap: 14 }}><ProfileArcana profile={profile} /></Spot>
 
       <Txt kind="heading">Tus cartas</Txt>
       {count === 0 ? <Txt>Cuando registres algo, aquí saldrán tus datos y tus gráficas.</Txt> : (
@@ -114,6 +115,7 @@ export default function Perfil() {
           <Columns title="Qué días registras más" start={strong} columns={byDay.map((value, i) => ({ label: 'LMXJVSD'[i], value, detail: `Los ${DAYS[i].replace(/([^s])$/, '$1s')}: ${plural(value, 'registro', 'registros')}` }))} />
         </>
       )}
+      <Tour id="perfil" />
     </Screen>
   );
 }

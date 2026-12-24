@@ -6,6 +6,7 @@ import { LinkForm } from '../../components/link-form';
 import { DeckTabs } from '../../components/minor-deck';
 import { MinorList } from '../../components/minor-list';
 import { useTheme } from '../../components/theme';
+import { Spot, Tour } from '../../components/tour';
 import { Bar, Button, Screen, Slab, Txt } from '../../components/ui';
 import { linkView, type Glow } from '../../lib/game';
 import { SELF, UNIVERSE, WORLD } from '../../lib/dialogues';
@@ -72,7 +73,7 @@ export default function Links() {
     );
   return (
     <Screen title="Social Links">
-      <DeckTabs minor={false} onChange={setMinor} />
+      <Spot id="deck"><DeckTabs minor={false} onChange={setMinor} /></Spot>
       {creating ? (
         <LinkForm
           onCancel={() => setCreating(false)}
@@ -82,15 +83,16 @@ export default function Links() {
           }}
         />
       ) : (
-        <View style={ui.row}>
+        <Spot id="link-new" style={ui.row}>
           <Button label="Nuevo Social Link" onPress={() => setCreating(true)} />
           <Button quiet label="Arcanos" onPress={() => router.push('/arcanos')} />
-        </View>
+        </Spot>
       )}
       {data.links.length === 0 && !creating && (
         <Txt>Un Social Link es alguien que te importa: un amigo, tu familia, un grupo. Los momentos juntos hacen que brille; sube de rango cuando cuentas algo que hizo avanzar la relación.</Txt>
       )}
-      {[...others, ...mine].sort((a, b) => (a.order === b.order ? 0 : a.order - b.order)).map((row) => row.view)}
+      {[...others, ...mine].sort((a, b) => (a.order === b.order ? 0 : a.order - b.order)).map((row, i) => (i === 0 ? <Spot key="first" id="link-row">{row.view}</Spot> : row.view))}
+      <Tour id="links" />
     </Screen>
   );
 }

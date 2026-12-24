@@ -7,6 +7,7 @@ import { burst, points, slant, thorn } from '../lib/shapes';
 import type { Theme, ThemeId } from '../lib/themes';
 import { useEntrance } from './effects';
 import { Shape, TV_BARS } from './skin';
+import { Spot } from './tour';
 import { useTheme } from './theme';
 
 /** Las pestañas en orden. «Registrar» va en el centro, con su propio botón. */
@@ -110,9 +111,9 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
   const fontSize = Math.min(...TABS.map((t) => fitSize(t.title, (room - 14) / theme.wide, label.fontSize)));
   const text = { ...label, fontSize, lineHeight: Math.ceil(label.fontSize * 1.5) };
   return (
-    <View accessibilityRole="tablist" style={{ height: HEIGHT + insets.bottom, zIndex: 1, backgroundColor: 'transparent' }}>
+    <Spot id="tabs" style={{ height: HEIGHT + insets.bottom, zIndex: 1 }}>
       <View style={{ position: 'absolute', top: -look.rise, left: 0, right: 0, bottom: 0, pointerEvents: 'none' }}><Shape draw={look.band(theme)} /></View>
-      <View style={{ flexDirection: 'row', width: '100%', maxWidth: 560, alignSelf: 'center', height: HEIGHT }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: 560, alignSelf: 'center', height: HEIGHT }}>
         {TABS.map(({ name, title, d }) => {
           const index = state.routes.findIndex((r) => r.name === name);
           const route = state.routes[index];
@@ -145,6 +146,6 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
           );
         })}
       </View>
-    </View>
+    </Spot>
   );
 }

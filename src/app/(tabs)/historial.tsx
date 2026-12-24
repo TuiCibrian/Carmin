@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useTheme } from '../../components/theme';
+import { Spot, Tour } from '../../components/tour';
 import { ConfirmButton, Screen, Slab, Txt } from '../../components/ui';
 import { useStore } from '../../lib/store';
 
@@ -8,9 +9,9 @@ export default function Historial() {
   const { data, update } = useStore();
   return (
     <Screen title="Historial">
-      {data.log.length === 0 && <Txt kind="dim">Lo que registres aparecerá aquí.</Txt>}
-      {data.log.map((l) => (
-        <Slab key={l.id} style={ui.card}>
+      {data.log.length === 0 && <Spot id="history"><Txt kind="dim">Lo que registres aparecerá aquí.</Txt></Spot>}
+      {data.log.map((l, i) => {
+        const row = <Slab key={l.id} style={ui.card}>
           <Txt kind="name">{l.name}</Txt>
           <Txt kind="dim">
             {new Date(l.at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
@@ -22,8 +23,10 @@ export default function Historial() {
           </View>
           {l.memory && <Txt>«{l.memory}»</Txt>}
           <ConfirmButton label="Borrar" onConfirm={() => update((d) => ({ ...d, log: d.log.filter((x) => x.id !== l.id) }))} />
-        </Slab>
-      ))}
+        </Slab>;
+        return i === 0 ? <Spot key={l.id} id="history">{row}</Spot> : row;
+      })}
+      <Tour id="historial" />
     </Screen>
   );
 }

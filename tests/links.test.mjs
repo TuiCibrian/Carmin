@@ -137,3 +137,7 @@ test('un evento personalizado da sus estrellas y sus puntos, y no se queda guard
   assert.deepEqual(d.links, base.links);
   assert.deepEqual(m.parseData(JSON.stringify(d)), d);
 });
+test('El Universo no se puede inventar, pero nombres parecidos sí', () => {
+  for (const name of ['El Universo', ' universo ', 'EL  UNIVERSO', 'El Univérso!', 'Universo.', 'The Universe']) assert.ok(m.reservedArcana(name), name);
+  for (const name of ['El Universitario', 'Multiverso', 'El Universo de Ana', 'El Mundo', '']) assert.ok(!m.reservedArcana(name), name);
+});

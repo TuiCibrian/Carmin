@@ -7,6 +7,7 @@ import { LinkForm } from '../../components/link-form';
 import { Memory } from '../../components/memory';
 import { EventForm } from '../../components/points-form';
 import { useTheme } from '../../components/theme';
+import { Spot, Tour } from '../../components/tour';
 import { Bar, Button, ConfirmButton, goBack, Screen, Slab, Txt } from '../../components/ui';
 import { advance, linkView, meet, MOMENTS, type LinkEvent, type LinkView, type Outcome } from '../../lib/game';
 import { addMoment, LINK_RANK, metToday, newId, removeLink, setMemory } from '../../lib/model';
@@ -76,20 +77,20 @@ export default function LinkScreen() {
           </View>
         </Slab>
       )}
-      <Slab style={ui.card}>
+      <Spot id="link-rank"><Slab style={ui.card}>
         <Txt style={{ ...type(36), color }}>Rango {rank}</Txt>
         {rank === LINK_RANK && <Txt>Vínculo completo</Txt>}
         <Bar value={warmth} color={color} height={12} />
         <Txt kind="dim">{status(view)}</Txt>
-      </Slab>
+      </Slab></Spot>
 
       {rank < LINK_RANK && <Txt kind="heading">La relación avanzó</Txt>}
-      {rank < LINK_RANK && <Advance link={link.name} rank={rank} onSave={grow} />}
+      {rank < LINK_RANK && <Spot id="link-advance"><Advance link={link.name} rank={rank} onSave={grow} /></Spot>}
 
       <Txt kind="heading">Registrar un momento</Txt>
       <Txt kind="dim">Hace que brille{stat ? ` y da un punto de ${stat.name}` : ''}. No cambia el rango.</Txt>
       {done && <Txt>El momento de hoy ya está registrado. Mañana podrás añadir otro.</Txt>}
-      {!done && MOMENTS.map((m) => (
+      {!done && <Spot id="link-moment" style={{ gap: 14 }}>{MOMENTS.map((m) => (
         <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={m.name} onPress={() => add(m)}>
           {({ pressed }) => (
             <Slab pressed={pressed} edge={color} style={[ui.card, ui.between]}>
@@ -98,19 +99,19 @@ export default function LinkScreen() {
             </Slab>
           )}
         </Pressable>
-      ))}
+      ))}</Spot>}
 
       {!done && (custom ? (
         <EventForm stats={data.stats} points={stat ? { [stat.id]: 1 } : {}} onSave={(event) => { setCustom(false); add(event); }} onCancel={() => setCustom(false)} />
       ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel="Evento personalizado" onPress={() => setCustom(true)}>
+        <Spot id="link-event"><Pressable accessibilityRole="button" accessibilityLabel="Evento personalizado" onPress={() => setCustom(true)}>
           {({ pressed }) => (
             <Slab pressed={pressed} edge={color} style={[ui.card, ui.between]}>
               <View style={{ flexShrink: 1 }}><Txt kind="name">Evento personalizado</Txt><Txt kind="dim">Tú eliges qué da, solo por esta vez</Txt></View>
               <Txt kind="name" style={{ color: C.gold, flexShrink: 0 }}>★?</Txt>
             </Slab>
           )}
-        </Pressable>
+        </Pressable></Spot>
       ))}
 
       {ups.length > 0 && <Txt kind="heading">Historia juntos</Txt>}
@@ -124,6 +125,7 @@ export default function LinkScreen() {
         </View>
       )}
 
+      <Tour id="link" />
       {outcome && (
         <Celebration
           key={outcome.entry.id}

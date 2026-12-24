@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg from 'react-native-svg';
 import { fitSize } from '../lib/fit';
 import type { ButtonKind } from '../lib/themes';
 import { BADGE, BAR, FACE, GROUND, Shape, SLAB, TV_BARS } from './skin';
-import { OnSurface, useSurface, useTheme } from './theme';
+import { OnSurface, ScrollerContext, useSurface, useTheme, type Scroller } from './theme';
 
 /** Un texto del tema. Su color depende de si va sobre la pantalla o dentro de una tarjeta. */
 export function Txt({ kind = 'text', style, ...rest }: TextProps & { kind?: 'text' | 'dim' | 'name' | 'heading' }) {
@@ -125,14 +125,15 @@ export function Screen({ title, own, back, action, children }: { title: string; 
   const { top } = useSafeAreaInsets();
   const { theme, ui } = useTheme();
   const Ground = GROUND[theme.id];
+  const scroller = useRef<Scroller>({ list: null, y: 0 });
   return (
     <View style={{ flex: 1, backgroundColor: theme.ground }}>
       <Ground />
-      <ScrollView contentContainerStyle={[ui.screen, { paddingTop: top + 18 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={(list) => { scroller.current.list = list; }} onScroll={(e) => { scroller.current.y = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={64} contentContainerStyle={[ui.screen, { paddingTop: top + 18 }]} keyboardShouldPersistTaps="handled">
         {back && <View style={ui.row}><Button quiet label="‹ Volver" accessibilityLabel="Volver" onPress={back === true ? goBack : back} /></View>}
         <Title text={title} own={own} />
-        {action && <View style={{ position: 'absolute', top: top + 18, right: 20 }}>{action}</View>}
-        {children}
+        {action && <View style={{ position: 'absolute', top: top + 18, right: 20 }}><ScrollerContext value={scroller}>{action}</ScrollerContext></View>}
+        <ScrollerContext value={scroller}>{children}</ScrollerContext>
       </ScrollView>
     </View>
   );

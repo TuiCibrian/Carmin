@@ -6,7 +6,7 @@ import { DeckTabs, MinorDeck } from '../components/minor-deck';
 import { PhotoButton } from '../components/photo-button';
 import { useTheme } from '../components/theme';
 import { Button, ConfirmButton, Screen, Slab, Txt } from '../components/ui';
-import { arcanaClash, missingArcana, newId, removeArcana, restoreDeck } from '../lib/model';
+import { arcanaClash, missingArcana, newId, removeArcana, reservedArcana, restoreDeck } from '../lib/model';
 import { useStore } from '../lib/store';
 import { DECK, type Arcana } from '../lib/tarot';
 
@@ -17,6 +17,8 @@ function ArcanaForm({ arcana, usedBy, onSave, onCancel, onDelete }: { arcana: Ar
   const { data } = useStore();
   const [draft, setDraft] = useState(arcana);
   const clash = arcanaClash(data.arcana, draft);
+  // Sin explicar por qué: sería desvelar una sorpresa. Quien ya lo tuviera puede seguir editándolo.
+  const reserved = reservedArcana(draft.name) && draft.name !== arcana.name;
   const original = DECK.find((o) => o.id === arcana.id);
   const edit = (patch: Partial<Arcana>) => setDraft((d) => ({ ...d, ...patch }));
   const field = (key: 'name' | 'number' | 'meaning', label: string, maxLength: number) => (
@@ -30,8 +32,9 @@ function ArcanaForm({ arcana, usedBy, onSave, onCancel, onDelete }: { arcana: Ar
       {field('meaning', 'Qué significa para ti', 80)}
       <PhotoButton photo={draft.photo} aspect={[7, 12]} clearLabel={original ? 'Usar la original' : 'Quitar foto'} onChange={(photo) => edit({ photo })} />
       {clash && <Txt accessibilityLiveRegion="polite" >{clash.field === 'name' ? `Ya hay un arcano llamado «${clash.other.name}».` : `El número ${clash.other.number} ya es de «${clash.other.name}».`} Elige otro.</Txt>}
+      {reserved && <Txt accessibilityLiveRegion="polite">Ese nombre no se puede usar. Elige otro.</Txt>}
       <View style={ui.row}>
-        <Button label="Guardar" disabled={!draft.name.trim() || !!clash} onPress={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim() })} />
+        <Button label="Guardar" disabled={!draft.name.trim() || !!clash || reserved} onPress={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim() })} />
         <Button quiet label="Cancelar" onPress={onCancel} />
       </View>
       {original && <Button quiet label="Volver al texto original" onPress={() => edit({ number: original.number, name: original.name, meaning: original.meaning })} />}

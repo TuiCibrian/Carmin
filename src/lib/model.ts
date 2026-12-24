@@ -37,6 +37,8 @@ export type AppData = {
   theme?: string;
   /** Tus datos; sin ellos, la app empieza por la bienvenida. */
   profile?: Profile;
+  /** Pantallas cuyo tutorial ya has visto o saltado. */
+  tour?: string[];
 };
 
 export const BASE_TITLES = 5;
@@ -154,6 +156,10 @@ export function arcanaClash(deck: Arcana[], draft: Arcana): { field: 'name' | 'n
   if (name) return { field: 'name', other: name };
   const number = numeral(draft.number) && others.find((a) => numeral(a.number) === numeral(draft.number));
   return number ? { field: 'number', other: number } : null;
+}
+/** «El Universo» es la carta que aparece al completarlo todo: nadie puede inventarla antes. */
+export function reservedArcana(name: string): boolean {
+  return /^(el|un|the)?univers(o|e)s?$/.test(plain(name).replace(/[^a-z]/g, ''));
 }
 /** Los Social Links por número de arcano; los de cartas sin número, al final. A igual número, por orden de creación. */
 export function linksByArcana(data: AppData): Link[] {
@@ -291,6 +297,7 @@ function checkData(d: unknown): AppData {
     d.stats.every((s) => isObject(s) && isText(s.id) && isText(s.name) && isText(s.color) && /^#[0-9a-f]{6}$/i.test(s.color) &&
       Array.isArray(s.ranks) && (s.ranks.length === BASE_TITLES || s.ranks.length === ALL_TITLES) && s.ranks.every(isText) && isMaybeTime(s.createdAt)) &&
     isTime(d.adaptiveFrom) && isMaybeText(d.theme) && (d.profile === undefined || isProfile(d.profile)) &&
+    (d.tour === undefined || (Array.isArray(d.tour) && d.tour.every(isText))) &&
     Array.isArray(d.removed) && d.removed.every((r) => isObject(r) && isText(r.id) && isTime(r.removedAt) && isMaybeTime(r.createdAt)) &&
     Array.isArray(d.activities) && d.activities.every((a) => isObject(a) && isText(a.id) && isText(a.name) && isPoints(a.points)) &&
     Array.isArray(d.tasks) && d.tasks.every((t) => isObject(t) && isText(t.id) && isText(t.name) && isPoints(t.points)) &&

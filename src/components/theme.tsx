@@ -1,5 +1,5 @@
-import { createContext, use, useEffect, type ReactNode } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { createContext, use, useEffect, type ReactNode, type RefObject } from 'react';
+import { Platform, StyleSheet, type ScrollViewInstance } from 'react-native';
 import { useAppIcon } from '../lib/app-icon';
 import { useStore } from '../lib/store';
 import { themeFor, type Surface, type Theme } from '../lib/themes';
@@ -51,6 +51,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
   return <ThemeContext value={lookOf(theme)}>{children}</ThemeContext>;
 }
+
+/** La lista desplazable de una pantalla y por dónde va: el tutorial la mueve para señalar lo que no se ve. */
+export type Scroller = { list: ScrollViewInstance | null; y: number };
+export const ScrollerContext = createContext<RefObject<Scroller> | null>(null);
 
 const SurfaceContext = createContext<Surface>('ground');
 export const useSurface = () => use(SurfaceContext);

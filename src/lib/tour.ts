@@ -1,0 +1,108 @@
+/**
+ * El tutorial: qué enseña cada pantalla la primera vez que se abre.
+ * No debe desvelar sorpresas; tests/tour.test.mjs lo vigila.
+ */
+export type CardId = 'intro' | 'stats' | 'links' | 'arcana' | 'create' | 'profile';
+export type Card = { title: string; points: { head: string; text: string }[] };
+/** Una tarjeta a pantalla completa, o un foco sobre una parte de la pantalla. */
+export type Step = { card: CardId } | { spot: string; title: string; text: string };
+export type TourId = 'stats' | 'registrar' | 'links' | 'link' | 'historial' | 'perfil' | 'ajustes';
+
+export const CARDS: Record<CardId, Card> = {
+  intro: {
+    title: 'Tu vida, en stats',
+    points: [
+      { head: 'Haz algo', text: 'Leer, entrenar, ayudar a alguien… Lo importante pasa fuera de la app.' },
+      { head: 'Regístralo', text: 'Tócalo en Carmin y ganarás puntos en las stats que trabaja.' },
+      { head: 'Crece', text: 'Tus stats suben de rango, y tus relaciones también tienen su sitio.' },
+    ],
+  },
+  stats: {
+    title: 'Stats y rangos',
+    points: [
+      { head: 'Suben con puntos', text: 'Cada actividad da puntos a una o varias stats. Al llenar la barra, la stat sube de rango y estrena nombre.' },
+      { head: 'Brillan si las cuidas', text: 'Una stat que trabajas brilla. Si la dejas semanas, se apaga, pero nunca pierde lo ganado.' },
+      { head: 'Buscan el equilibrio', text: 'Si una va muy por delante, su siguiente rango cuesta más. Las descuidadas cuestan menos.' },
+      { head: 'Stat de la semana', text: 'Cada lunes se elige la que menos has trabajado. La primera vez que la subas, te da un punto extra.' },
+    ],
+  },
+  links: {
+    title: 'Social Links',
+    points: [
+      { head: 'Tu gente', text: 'Un Social Link es alguien que te importa: un amigo, tu familia, un grupo. A cada uno le das un arcano.' },
+      { head: 'Momentos ★', text: 'Una charla, un plan, algo especial. Hacen que el vínculo brille. Cuenta uno al día por persona.' },
+      { head: 'Avances', text: 'El rango solo sube cuando cuentas algo que hizo avanzar la relación. Tú decides cuándo, y queda guardado en su historia.' },
+      { head: 'También te hacen crecer', text: 'Puedes unir a cada persona una stat: subirá un poco cada vez que se vean.' },
+    ],
+  },
+  arcana: {
+    title: 'Los arcanos',
+    points: [
+      { head: 'Mayores', text: 'Los 22 grandes, para tus vínculos más importantes. Tienen rangos, momentos y avances.' },
+      { head: 'Menores', text: 'Cuatro palos, del as al rey, para la gente que también está ahí. Suben de nivel cuando tú lo dices, sin más.' },
+      { head: 'Una carta, una persona', text: 'Nadie comparte carta. Elige la que más se le parezca.' },
+      { head: 'Inventa los tuyos', text: 'En «Arcanos» puedes crear arcanos mayores, palos enteros y ponerles tus propias fotos.' },
+    ],
+  },
+  create: {
+    title: 'Hazla tuya',
+    points: [
+      { head: 'Stats', text: 'En Ajustes creas las tuyas, con su color y los nombres de sus rangos. También puedes cambiar las que ya hay.' },
+      { head: 'Actividades', text: 'En Ajustes añades lo que haces a menudo y decides cuántos puntos da a cada stat.' },
+      { head: 'Actividades de una vez', text: 'En Registrar, para algo puntual. Al completarla da sus puntos y desaparece de la lista.' },
+      { head: 'Eventos personalizados', text: 'Dentro de un Social Link, para un momento distinto. Eliges sus estrellas y qué stats sube, solo por esa vez.' },
+    ],
+  },
+  profile: {
+    title: 'Tu perfil',
+    points: [
+      { head: 'Tus cuatro arcanos', text: 'Personalidad, nacimiento, signo y favorito. Elige cuál te representa.' },
+      { head: 'El test', text: 'Son 24 preguntas para saber a qué arcano te pareces. Se puede dejar a medias y repetir.' },
+      { head: 'Cartas y gráficas', text: 'Tus rachas, tu mejor stat, los días que más registras… Se llenan solas mientras usas la app.' },
+    ],
+  },
+};
+
+export const TOURS: Record<TourId, Step[]> = {
+  stats: [
+    { card: 'intro' },
+    { card: 'stats' },
+    { spot: 'star', title: 'Tu estrella', text: 'Cada punta es una stat. Cuanto más sube, más se llena por ese lado.' },
+    { spot: 'stat', title: 'Cada stat, de cerca', text: 'El número es su rango y debajo va el nombre que tiene ahora. La barra dice cuánto falta para el siguiente.' },
+    { spot: 'tabs', title: 'Muévete por aquí', text: 'El botón del centro es para registrar. Cada pantalla te contará lo suyo la primera vez que entres.' },
+  ],
+  registrar: [
+    { spot: 'activity', title: 'Toca lo que hiciste', text: 'Así de simple: ganas los puntos que ves. Si te equivocas, puedes deshacerlo al momento.' },
+    { spot: 'weekly', title: 'Stat de la semana', text: 'La que menos has trabajado. Súbela una vez esta semana y te da un punto extra.' },
+    { spot: 'once', title: 'Solo una vez', text: 'Para algo que no vas a repetir: un examen, un trámite, un reto. La creas, la completas y se va.' },
+    { card: 'create' },
+  ],
+  links: [
+    { card: 'links' },
+    { card: 'arcana' },
+    { spot: 'deck', title: 'Mayores y menores', text: 'Van por separado. Cambia aquí de unos a otros.' },
+    { spot: 'link-new', title: 'Añade a alguien', text: 'Crea un Social Link con su nombre, su foto y su carta. En «Arcanos» ves la baraja e inventas los tuyos.' },
+    { spot: 'link-row', title: 'Entra en su historia', text: 'Toca a una persona para registrar un momento o contar un avance.' },
+  ],
+  link: [
+    { spot: 'link-rank', title: 'Rango y brillo', text: 'El rango cuenta hasta dónde ha llegado la relación. La barra es el brillo: baja si pasa el tiempo sin verse.' },
+    { spot: 'link-advance', title: 'La relación avanzó', text: 'Escribe qué pasó y sube de rango. Es lo único que lo sube.' },
+    { spot: 'link-moment', title: 'Un momento juntos', text: 'Toca el que más se parezca. Da brillo y, si tiene stat, también puntos.' },
+    { spot: 'link-event', title: 'Evento personalizado', text: '¿No encaja ninguno? Invéntalo: nombre, estrellas y puntos, solo por esta vez.' },
+  ],
+  historial: [
+    { spot: 'history', title: 'Todo lo que has hecho', text: 'Aquí queda cada registro, con sus puntos y lo que contaste. Si borras uno, sus puntos se van con él.' },
+  ],
+  perfil: [
+    { card: 'profile' },
+    { spot: 'my-arcana', title: 'Descúbrelos', text: 'Toca una carta para saber de dónde sale. En Personalidad está el test.' },
+    { spot: 'gear', title: 'Ajustes', text: 'El tema, tus stats, tus actividades y la copia de seguridad están aquí.' },
+  ],
+  ajustes: [
+    { spot: 'theme', title: 'Cambia de aspecto', text: 'Cinco temas, cada uno con sus formas y sus animaciones. Pruébalos sin miedo: no afectan a tus datos.' },
+    { spot: 'set-stats', title: 'Tus stats', text: 'Cámbiales el nombre, el color o los rangos, y crea las que te falten.' },
+    { spot: 'set-activities', title: 'Tus actividades', text: 'Añade las tuyas y toca «Editar» para decidir qué puntos dan.' },
+    { spot: 'backup', title: 'Guarda una copia', text: 'Tus datos solo viven en este dispositivo. Guarda una copia de vez en cuando.' },
+  ],
+};
+export const ALL_TOURS = Object.keys(TOURS) as TourId[];

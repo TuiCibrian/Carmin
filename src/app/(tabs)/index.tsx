@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { StarChart } from '../../components/star-chart';
 import { useTheme } from '../../components/theme';
+import { Spot, Tour } from '../../components/tour';
 import { Badge, Bar, Button, Screen, Slab, Txt } from '../../components/ui';
 import { WebNotices } from '../../components/web-app';
 import { titleFor, type Glow, type StatView } from '../../lib/game';
@@ -24,7 +25,7 @@ export default function Stats() {
   return (
     <Screen title="Stats">
       <WebNotices />
-      <StarChart game={game} />
+      <Spot id="star"><StarChart game={game} /></Spot>
       {unlocked && stats.some((s) => s.stat.ranks.length === BASE_TITLES) && (
         <Slab edge={C.gold} style={ui.card}>
           <Txt kind="name">Tienes rangos por nombrar</Txt>
@@ -38,11 +39,11 @@ export default function Stats() {
         </Slab>
       )}
       {maxed > 0 && !unlocked && <Txt>{maxed} de {stats.length} al máximo</Txt>}
-      {stats.map((view) => {
+      {stats.map((view, i) => {
         const { stat: s, rank, ratio, remaining, glow } = view;
         const note = difficulty(view);
         const lit = glow === 'on';
-        return (
+        const row = (
           <Slab key={s.id} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }]}>
             <Badge rank={rank} color={s.color} glow={glow} label={`Rango ${rank} de ${cap}`} />
             <View style={{ flex: 1, gap: 4 }}>
@@ -57,7 +58,9 @@ export default function Stats() {
             </View>
           </Slab>
         );
+        return i === 0 ? <Spot key={s.id} id="stat">{row}</Spot> : row;
       })}
+      <Tour id="stats" />
     </Screen>
   );
 }
