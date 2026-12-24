@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { backupAge } from '../lib/backup-date';
 import { useStore } from '../lib/store';
-import { Button, C, Slab, ui } from './ui';
+import { useTheme } from './theme';
+import { Button, Slab, Txt } from './ui';
 
 // Solo existe en Safari de iPhone y iPad: true si se abrió desde la pantalla de inicio.
 const standalone = (navigator as { standalone?: boolean }).standalone;
@@ -31,6 +32,7 @@ function activate(worker: ServiceWorker) {
 }
 
 export function WebNotices() {
+  const { C, ui } = useTheme();
   const { data, now } = useStore();
   const waiting = useWaiting();
   // Pide al navegador que no borre los datos si le falta espacio.
@@ -40,22 +42,22 @@ export function WebNotices() {
     <>
       {standalone === false && (
         <Slab edge={C.gold} style={ui.card}>
-          <Text style={ui.name}>Instala Carmin antes de empezar</Text>
-          <Text style={ui.text}>En Safari, pulsa Compartir y «Añadir a pantalla de inicio». Después ábrela desde su icono.</Text>
-          <Text style={ui.dim}>Lo que registres aquí no pasa solo a la app instalada.</Text>
+          <Txt kind="name">Instala Carmin antes de empezar</Txt>
+          <Txt>En Safari, pulsa Compartir y «Añadir a pantalla de inicio». Después ábrela desde su icono.</Txt>
+          <Txt kind="dim">Lo que registres aquí no pasa solo a la app instalada.</Txt>
         </Slab>
       )}
       {waiting && (
-        <Slab edge={C.accent} style={ui.card}>
-          <Text style={ui.name}>Hay una versión nueva</Text>
-          <Text style={ui.dim}>Tus datos se quedan como están.</Text>
+        <Slab style={ui.card}>
+          <Txt kind="name">Hay una versión nueva</Txt>
+          <Txt kind="dim">Tus datos se quedan como están.</Txt>
           <View style={ui.row}><Button label="Actualizar" onPress={() => activate(waiting)} /></View>
         </Slab>
       )}
       {age >= REMIND && (
         <Slab edge={C.gold} style={ui.card}>
-          <Text style={ui.name}>Guarda una copia</Text>
-          <Text style={ui.text}>Tu progreso vive solo en este dispositivo y llevas {age} días sin guardar una copia.</Text>
+          <Txt kind="name">Guarda una copia</Txt>
+          <Txt>Tu progreso vive solo en este dispositivo y llevas {age} días sin guardar una copia.</Txt>
           <View style={ui.row}><Button quiet label="Ir a Editar" onPress={() => router.navigate('/editar')} /></View>
         </Slab>
       )}
@@ -64,6 +66,7 @@ export function WebNotices() {
 }
 
 export function WebUpdates() {
+  const { ui } = useTheme();
   const waiting = useWaiting();
   const [state, setState] = useState<'idle' | 'busy' | 'current' | 'offline' | 'login'>('idle');
   if (!('serviceWorker' in navigator)) return null;
@@ -81,12 +84,12 @@ export function WebUpdates() {
   };
   return (
     <>
-      <Text style={ui.heading}>Actualizaciones</Text>
-      <Slab edge={C.accent} style={ui.card}>
-        <Text style={ui.dim}>Carmin se actualiza sola al abrirla con conexión.</Text>
-        {state === 'current' && <Text accessibilityLiveRegion="polite" style={ui.text}>Tienes la última versión.</Text>}
-        {state === 'offline' && <Text accessibilityLiveRegion="polite" style={ui.text}>Necesitas conexión para buscar actualizaciones.</Text>}
-        {state === 'login' && <Text accessibilityLiveRegion="polite" style={ui.text}>No se pudo comprobar. Puede que tengas que volver a entrar con tu código.</Text>}
+      <Txt kind="heading">Actualizaciones</Txt>
+      <Slab style={ui.card}>
+        <Txt kind="dim">Carmin se actualiza sola al abrirla con conexión.</Txt>
+        {state === 'current' && <Txt accessibilityLiveRegion="polite" >Tienes la última versión.</Txt>}
+        {state === 'offline' && <Txt accessibilityLiveRegion="polite" >Necesitas conexión para buscar actualizaciones.</Txt>}
+        {state === 'login' && <Txt accessibilityLiveRegion="polite" >No se pudo comprobar. Puede que tengas que volver a entrar con tu código.</Txt>}
         <View style={ui.row}>
           {waiting ? <Button label="Actualizar" onPress={() => activate(waiting)} /> : <Button quiet label="Buscar actualización" disabled={state === 'busy'} onPress={check} />}
           {state === 'login' && <Button label="Volver a entrar" onPress={() => location.assign('/entrar')} />}

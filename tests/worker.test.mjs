@@ -23,6 +23,7 @@ test('sin sesión no se entrega ningún archivo de la app', async () => {
 });
 test('el icono y el manifiesto sí están abiertos', async () => {
   assert.equal((await get('/apple-touch-icon.png')).status, 200);
+  assert.equal((await get('/icon-marea.png')).status, 200);
   assert.equal((await get('/manifest.json')).status, 200);
 });
 test('el código correcto abre la app y la sesión se renueva', async () => {

@@ -1,0 +1,118 @@
+import { useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import { allSuits, cardId, cardName, CARDS, removeSuit, setCardPhoto, suitClash, suitUsers, SYMBOLS, type Suit } from '../lib/minor';
+import { COLORS, newId } from '../lib/model';
+import { useStore } from '../lib/store';
+import { MinorCard, SuitSymbol } from './minor-card';
+import { PhotoButton } from './photo-button';
+import { ColorPicker } from './stat-form';
+import { useTheme } from './theme';
+import { Button, ConfirmButton, Slab, Txt } from './ui';
+
+/** Mayores o Menores. */
+export function DeckTabs({ minor, onChange }: { minor: boolean; onChange: (minor: boolean) => void }) {
+  const { ui } = useTheme();
+  return (
+    <View style={ui.row}>
+      <Button quiet={minor} selected={!minor} label="Mayores" accessibilityLabel="Arcanos mayores" onPress={() => onChange(false)} />
+      <Button quiet={!minor} selected={minor} label="Menores" accessibilityLabel="Arcanos menores" onPress={() => onChange(true)} />
+    </View>
+  );
+}
+
+/** Un botón por palo. */
+export function SuitPicker({ value, onChange }: { value: string; onChange: (suit: string) => void }) {
+  const { ui } = useTheme();
+  const { data } = useStore();
+  return (
+    <View style={ui.row}>
+      {allSuits(data).map((s) => <Button key={s.id} quiet={s.id !== value} selected={s.id === value} label={s.name} accessibilityLabel={`Palo ${s.name}`} onPress={() => onChange(s.id)} />)}
+    </View>
+  );
+}
+
+function SuitForm({ suit, onDone }: { suit?: Suit; onDone: (id?: string) => void }) {
+  const { C, ui } = useTheme();
+  const { data, update } = useStore();
+  const [draft, setDraft] = useState<Suit>(suit ?? { id: '', name: '', symbol: 'luna', color: COLORS[data.suits.length % COLORS.length] });
+  const clash = suitClash(data, draft.id, draft.name);
+  const users = suit ? suitUsers(data, suit.id) : [];
+  const save = () => {
+    const next = { ...draft, id: draft.id || newId(), name: draft.name.trim() };
+    update((d) => ({ ...d, suits: suit ? d.suits.map((s) => (s.id === suit.id ? next : s)) : [...d.suits, next] }));
+    onDone(next.id);
+  };
+  return (
+    <Slab edge={draft.color} style={ui.card}>
+      <TextInput style={ui.input} placeholder="Nombre del palo" accessibilityLabel="Nombre del palo" placeholderTextColor={C.dim} maxLength={20} value={draft.name} onChangeText={(name) => setDraft((d) => ({ ...d, name }))} />
+      <Txt kind="dim">Sus cartas serán «As de {draft.name.trim() || '…'}», «Rey de {draft.name.trim() || '…'}»…</Txt>
+      <Txt>Símbolo</Txt>
+      <View style={ui.row}>
+        {Object.entries(SYMBOLS).map(([id, { name }]) => (
+          <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Símbolo ${name}`} accessibilityState={{ selected: draft.symbol === id }} onPress={() => setDraft((d) => ({ ...d, symbol: id }))}
+            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: draft.symbol === id ? C.text : 'transparent' }}>
+            <SuitSymbol symbol={id} color={draft.color} size={32} />
+          </Pressable>
+        ))}
+      </View>
+      <Txt>Color</Txt>
+      <ColorPicker color={draft.color} onChange={(color) => setDraft((d) => ({ ...d, color }))} />
+      {clash && <Txt accessibilityLiveRegion="polite">Ya hay un palo llamado «{clash.name}». Elige otro.</Txt>}
+      <View style={ui.row}>
+        <Button label={suit ? 'Guardar' : 'Crear palo'} disabled={!draft.name.trim() || !!clash} onPress={save} />
+        <Button quiet label="Cancelar" onPress={() => onDone(suit?.id)} />
+      </View>
+      {suit && (users.length > 0
+        ? <Txt kind="dim">Lo usan {users.map((m) => m.name).join(', ')}. Para borrarlo, cambia antes su carta.</Txt>
+        : <ConfirmButton label="Borrar palo" onConfirm={() => { update((d) => removeSuit(d, suit.id)); onDone(); }} />)}
+    </Slab>
+  );
+}
+
+/** La baraja menor, palo a palo. Al tocar una carta se le puede poner una foto. */
+export function MinorDeck() {
+  const { C, ui } = useTheme();
+  const { data, update } = useStore();
+  const [chosen, setSuit] = useState('bastos');
+  const [form, setForm] = useState<'new' | 'edit' | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const suit = allSuits(data).find((s) => s.id === chosen) ?? allSuits(data)[0];
+  const own = data.suits.some((s) => s.id === suit.id);
+  if (form)
+    return <SuitForm key={form} suit={form === 'edit' ? suit : undefined} onDone={(id) => { setForm(null); if (id) setSuit(id); }} />;
+  if (open) {
+    const owner = data.minors.find((m) => m.card === open);
+    return (
+      <Slab style={ui.card}>
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <MinorCard card={open} width={190} />
+          <Txt kind="name">{cardName(data, open)}</Txt>
+        </View>
+        {owner && <Txt kind="dim">Es la carta de {owner.name}.</Txt>}
+        <PhotoButton photo={data.cardPhotos[open]} aspect={[7, 12]} clearLabel="Usar la original" onChange={(photo) => update((d) => setCardPhoto(d, open, photo))} />
+        <View style={ui.row}><Button label="Listo" onPress={() => setOpen(null)} /></View>
+      </Slab>
+    );
+  }
+  return (
+    <>
+      <Txt kind="dim">Cada palo va del as al rey. Toca una carta para ponerle una foto tuya, o inventa tus propios palos.</Txt>
+      <SuitPicker value={suit.id} onChange={setSuit} />
+      <View style={ui.row}>
+        <Button label="Inventar palo" onPress={() => setForm('new')} />
+        {own && <Button quiet label={`Editar ${suit.name}`} onPress={() => setForm('edit')} />}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+        {CARDS.map((name, i) => {
+          const card = cardId(suit.id, i + 1);
+          return (
+            <Pressable key={card} accessibilityRole="button" accessibilityLabel={`Ver ${cardName(data, card)}`} onPress={() => setOpen(card)} style={({ pressed }) => ({ width: 98, gap: 4, opacity: pressed ? 0.6 : 1 })}>
+              <MinorCard card={card} width={98} color={C.line} />
+              <Txt kind="dim" style={{ textAlign: 'center' }}>{name}</Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+    </>
+  );
+}

@@ -4,7 +4,7 @@ const COOKIE = 'carmin_sesion';
 const YEAR = 365 * 86400; // segundos
 const MIN_CODE = 10;
 // El iPhone puede pedir el icono y el manifiesto sin la sesión. No contienen nada privado.
-const OPEN = ['/manifest.json', '/favicon.ico', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png'];
+const OPEN = ['/manifest.json', '/favicon.ico', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-mariposa.png', '/icon-espinas.png', '/icon-marea.png', '/icon-sintonia.png'];
 
 const bytes = (text) => new TextEncoder().encode(text);
 const keyFor = (code) => crypto.subtle.importKey('raw', bytes(code), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);

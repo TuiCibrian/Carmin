@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { pickPhoto } from '../lib/photos';
-import { Button, ui } from './ui';
+import { useTheme } from './theme';
+import { Button, Txt } from './ui';
 
 /** Elige una foto propia de la galería, o quita la que hay. */
 export function PhotoButton({ photo, aspect, clearLabel = 'Quitar foto', onChange }: { photo?: string; aspect: [number, number]; clearLabel?: string; onChange: (photo?: string) => void }) {
+  const { ui } = useTheme();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const pick = async () => {
     setState('busy');
@@ -23,7 +25,7 @@ export function PhotoButton({ photo, aspect, clearLabel = 'Quitar foto', onChang
         <Button quiet label={photo ? 'Cambiar foto' : 'Elegir foto'} disabled={state === 'busy'} onPress={pick} />
         {photo && <Button quiet label={clearLabel} onPress={() => onChange(undefined)} />}
       </View>
-      {state === 'failed' && <Text accessibilityLiveRegion="polite" style={ui.text}>No se pudo guardar esa foto. Prueba con otra o quita alguna que ya no uses.</Text>}
+      {state === 'failed' && <Txt accessibilityLiveRegion="polite" >No se pudo guardar esa foto. Prueba con otra o quita alguna que ya no uses.</Txt>}
     </>
   );
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Celebration } from '../../components/celebration';
 import { TaskForm } from '../../components/points-form';
-import { Button, C, Screen, Slab, ui } from '../../components/ui';
+import { useTheme } from '../../components/theme';
+import { Button, Screen, Slab, Txt } from '../../components/ui';
 import { register, suggestion, type Outcome } from '../../lib/game';
 import { completeTask, newId, undoTask, type Activity, type Points, type Task } from '../../lib/model';
 import { useStore } from '../../lib/store';
@@ -10,6 +11,7 @@ import { useStore } from '../../lib/store';
 const NEW = 'new';
 
 export default function Registrar() {
+  const { C, ui } = useTheme();
   const { data, game, update } = useStore();
   const [result, setResult] = useState<{ outcome: Outcome; task?: Task } | null>(null);
   const [form, setForm] = useState<string | null>(null);
@@ -41,9 +43,9 @@ export default function Registrar() {
     return (
       <View style={ui.row}>
         {stats.map((s) => (
-          <Text key={s.id} style={{ color: s.color, fontWeight: '700' }}>{s.name} +{points[s.id]}</Text>
+          <Txt key={s.id} style={{ color: s.color, fontWeight: '700' }}>{s.name} +{points[s.id]}</Txt>
         ))}
-        {stats.length === 0 && <Text style={ui.dim}>Sin puntos asignados</Text>}
+        {stats.length === 0 && <Txt kind="dim">Sin puntos asignados</Txt>}
       </View>
     );
   };
@@ -55,17 +57,17 @@ export default function Registrar() {
     <Screen title="Registrar">
       {weekly && (
         <Slab edge={weekly.stat.color} style={ui.card}>
-          <Text style={ui.dim}>Stat de la semana</Text>
-          <Text style={[ui.name, { color: weekly.stat.color }]}>{weekly.stat.name}</Text>
-          <Text style={ui.text}>
+          <Txt kind="dim">Stat de la semana</Txt>
+          <Txt kind="name" style={{ color: weekly.stat.color }}>{weekly.stat.name}</Txt>
+          <Txt>
             {!weekly.ready
               ? 'Hecho: ya tienes el punto extra de esta semana.'
               : `Es la que menos has trabajado. La primera vez que la subas esta semana te da +1.${idea ? ` Prueba con «${idea.name}».` : ' Crea en Editar una actividad que la suba.'}`}
-          </Text>
+          </Txt>
         </Slab>
       )}
-      <Text style={ui.heading}>Actividades de una vez</Text>
-      <Text style={ui.dim}>Dan sus puntos al completarlas y desaparecen de la lista.</Text>
+      <Txt kind="heading">Actividades de una vez</Txt>
+      <Txt kind="dim">Dan sus puntos al completarlas y desaparecen de la lista.</Txt>
       {form === NEW ? (
         <TaskForm stats={data.stats} onSave={(name, points) => saveTask(null, name, points)} onCancel={() => setForm(null)} />
       ) : (
@@ -85,7 +87,7 @@ export default function Registrar() {
           />
         ) : (
           <Slab key={t.id} edge={mainStat(t.points)?.color ?? C.line} style={ui.card}>
-            <Text style={ui.name}>{t.name}</Text>
+            <Txt kind="name">{t.name}</Txt>
             {rewards(t.points)}
             <View style={ui.row}>
               <Button label="Completar" accessibilityLabel={`Completar ${t.name}`} disabled={!mainStat(t.points)} onPress={() => complete(t)} />
@@ -95,16 +97,16 @@ export default function Registrar() {
         ),
       )}
 
-      <Text style={ui.heading}>Actividades</Text>
-      <Text style={ui.dim}>Toca lo que acabas de hacer.</Text>
-      {data.activities.length === 0 && <Text style={ui.text}>No hay actividades. Crea una en Editar.</Text>}
+      <Txt kind="heading">Actividades</Txt>
+      <Txt kind="dim">Toca lo que acabas de hacer.</Txt>
+      {data.activities.length === 0 && <Txt>No hay actividades. Crea una en Editar.</Txt>}
       {data.activities.map((a) => {
         const main = mainStat(a.points);
         return (
           <Pressable key={a.id} accessibilityRole="button" disabled={!main} onPress={() => add(a)}>
             {({ pressed }) => (
               <Slab pressed={pressed} edge={main?.color ?? C.line} style={ui.card}>
-                <Text style={ui.name}>{a.name}</Text>
+                <Txt kind="name">{a.name}</Txt>
                 {rewards(a.points)}
               </Slab>
             )}

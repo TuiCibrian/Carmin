@@ -115,3 +115,25 @@ test('la copia lleva las fotos aparte y rechaza lo que no lo es', () => {
   for (const bad of [{ ...d, photos: { p1: 'https://x.com/a.jpg' } }, { ...d, photos: [] }, { ...d, links: [{ ...ana, arcana: 'nada' }] }, { ...d, links: [ana, ana] }, { ...d, arcana: [] }, { ...d, links: [{ ...ana, base: 11 }] }, { ...d, log: [{ ...d.log[0], up: 1 }] }, { ...d, log: [{ ...d.log[0], affinity: 99 }] }])
     assert.throws(() => m.parseBackup(JSON.stringify(bad)));
 });
+test('los Social Links van por número de arcano, y los de cartas sin número al final', () => {
+  const card = (id, number) => ({ id, name: id, number, meaning: '' });
+  const link = (id, arcana) => ({ ...ana, id, arcana });
+  const d = { ...base, arcana: [...m.DEFAULT_DATA.arcana, card('suelta', ''), card('raro', '∞'), card('veintidos', '22')],
+    links: [link('a', 'suelta'), link('b', 'rw10'), link('c', 'veintidos'), link('d', 'rw9'), link('e', 'raro'), link('f', 'rw0'), link('g', 'rw4')] };
+  assert.equal(m.linksByArcana(d).map((k) => k.id).join(''), 'fgdbcae');
+  assert.equal(d.links[0].id, 'a');
+});
+test('un evento personalizado da sus estrellas y sus puntos, y no se queda guardado', () => {
+  const cena = { name: 'Cena', affinity: 3, points: { agallas: 2, encanto: 3 } };
+  const o = g.meet(base, ana, cena, 'a', T0);
+  // El punto extra de la semana, si toca, va aparte.
+  const extra = o.entry.bonus ? { [o.entry.bonus]: 1 } : {};
+  assert.deepEqual(o.entry.points, { agallas: 2 + (extra.agallas ?? 0), encanto: 3 + (extra.encanto ?? 0) });
+  assert.deepEqual([o.entry.name, o.entry.affinity, o.link.before, o.link.after], ['Cena con Ana', 3, 1, 1]);
+  assert.equal(g.meet(base, ana, { ...cena, name: 'Cena con Ana' }, 'b', T0).entry.name, 'Cena con Ana');
+  assert.deepEqual(g.meet(base, ana, { ...cena, points: {} }, 'c', T0).entry.points, {});
+  const d = m.addMoment(base, o.entry);
+  assert.equal(m.metToday(d, 'ana', T0), true);
+  assert.deepEqual(d.links, base.links);
+  assert.deepEqual(m.parseData(JSON.stringify(d)), d);
+});

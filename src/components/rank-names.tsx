@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Animated, Platform, Text, TextInput, View } from 'react-native';
+import { Animated, Platform, TextInput, View } from 'react-native';
 import { allTitles, FIRST_CAP } from '../lib/game';
 import { ALL_TITLES, BASE_TITLES, editStat, GENERIC_RANKS } from '../lib/model';
 import { useStore } from '../lib/store';
-import { Button, C, DISPLAY, Slab, ui } from './ui';
+import { useTheme } from './theme';
+import { Button, Slab, Txt } from './ui';
 
 export const cleanNames = (names: string[]) => names.map((n) => n.trim());
 
@@ -19,6 +20,7 @@ function move(names: string[], from: number, to: number): string[] {
 
 /** Un campo por rango. Los números no se mueven: se arrastra cada nombre por su asa. */
 export function RankFields({ names, onChange, color }: { names: string[]; onChange: (names: string[]) => void; color: string }) {
+  const { C, type, ui } = useTheme();
   const [drag, setDrag] = useState<{ from: number; to: number; startY: number } | null>(null);
   const [offset] = useState(() => new Animated.Value(0));
   const place = (i: number) => Math.min(names.length - 1, Math.max(0, i));
@@ -45,7 +47,7 @@ export function RankFields({ names, onChange, color }: { names: string[]; onChan
         const held = drag?.from === i;
         return (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: ROW, zIndex: held ? 1 : 0 }}>
-            <Text style={{ color, fontFamily: DISPLAY, fontSize: 20, lineHeight: 30, width: 28, textAlign: 'center' }}>{i + 1}</Text>
+            <Txt style={{ ...type(20), color, width: 28, textAlign: 'center' }}>{i + 1}</Txt>
             <Animated.View style={{ flex: 1, flexDirection: 'row', height: ROW, elevation: held ? 6 : 0, transform: [{ translateY: held ? offset : shift(i) }] }}>
               <TextInput style={[ui.input, held && { borderColor: color }]} accessibilityLabel={`Nombre del rango ${i + 1}`} placeholder={`Rango ${i + 1}`} placeholderTextColor={C.dim} maxLength={24} value={name} onChangeText={(text) => onChange(names.map((n, k) => (k === i ? text : n)))} />
               <View
@@ -89,6 +91,7 @@ export function suggestNames(names: string[]): string[] {
 
 /** Al abrirse los niveles extra: repasa los diez nombres de cada estadística creada por ti, una a una. */
 export function NameAllRanks({ onDone }: { onDone: () => void }) {
+  const { type, ui } = useTheme();
   const { data, update } = useStore();
   // La lista se fija al entrar: guardar una no debe mover a las demás.
   const [ids] = useState(() => {
@@ -107,13 +110,13 @@ export function NameAllRanks({ onDone }: { onDone: () => void }) {
     setStep(step + 1);
   };
   return (
-    <Slab tall edge={stat.color} style={ui.card}>
-      <Text style={ui.dim}>{step + 1} de {ids.length}</Text>
-      <Text accessibilityRole="header" style={[ui.name, { color: stat.color, fontSize: 26, lineHeight: 40 }]}>{stat.name}</Text>
-      <Text style={ui.text}>Ahora hay {ALL_TITLES} rangos. Los {FIRST_CAP} primeros son los tuyos y los demás, una propuesta: cámbialos o arrástralos por las tres rayas para reordenarlos.</Text>
+    <Slab edge={stat.color} style={ui.card}>
+      <Txt kind="dim">{step + 1} de {ids.length}</Txt>
+      <Txt accessibilityRole="header" kind="name" style={{ ...type(26), color: stat.color }}>{stat.name}</Txt>
+      <Txt>Ahora hay {ALL_TITLES} rangos. Los {FIRST_CAP} primeros son los tuyos y los demás, una propuesta: cámbialos o arrástralos por las tres rayas para reordenarlos.</Txt>
       <RankFields names={names} onChange={setNames} color={stat.color} />
       <View style={ui.row}><Button label={last ? 'Terminar' : 'Guardar y seguir'} disabled={names.some((n) => !n.trim())} onPress={next} /></View>
-      <Text style={ui.dim}>Podrás cambiarlos cuando quieras en Editar.</Text>
+      <Txt kind="dim">Podrás cambiarlos cuando quieras en Editar.</Txt>
     </Slab>
   );
 }

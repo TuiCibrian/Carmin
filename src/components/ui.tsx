@@ -1,18 +1,62 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useId, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Polygon } from 'react-native-svg';
+import Svg from 'react-native-svg';
+import { fitSize } from '../lib/fit';
+import type { ButtonKind } from '../lib/themes';
+import { BADGE, BAR, FACE, GROUND, Shape, SLAB, TV_BARS } from './skin';
+import { OnSurface, useSurface, useTheme } from './theme';
 
-export const C = { bg: '#120A0C', card: '#241418', line: '#5A303A', text: '#FFF6F2', dim: '#C9ACB0', accent: '#E0123A', ink: '#120A0C', gold: '#FFC933' };
-export const DISPLAY = 'Anton';
+/** Un texto del tema. Su color depende de si va sobre la pantalla o dentro de una tarjeta. */
+export function Txt({ kind = 'text', style, ...rest }: TextProps & { kind?: 'text' | 'dim' | 'name' | 'heading' }) {
+  const { theme, C, ui } = useTheme();
+  const card = useSurface() === 'card';
+  const color = kind === 'dim' ? (card ? C.dim : theme.onGroundDim) : card ? C.text : theme.onGround;
+  return <Text {...rest} style={[ui[kind], { color }, style]} />;
+}
 
-/** Panel inclinado: el fondo se tuerce, el contenido queda recto. */
-export function Slab({ children, color = C.card, edge, style, pressed, tall }: { children: ReactNode; color?: string; edge?: string; /** Formularios largos: casi recto, para que el borde no pise el texto. */ tall?: boolean; style?: StyleProp<ViewStyle>; pressed?: boolean }) {
+/** Tarjeta: el fondo tiene la forma del tema y el contenido queda recto. */
+export function Slab({ children, edge, style, pressed }: { children: ReactNode; edge?: string; style?: StyleProp<ViewStyle>; pressed?: boolean }) {
+  const { theme } = useTheme();
+  const id = useId();
+  // Cada tarjeta conserva siempre el mismo recorte.
+  const variant = [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+  const { bleed, draw } = SLAB[theme.id];
   return (
     <View style={[{ marginHorizontal: 4 }, style]}>
-      <View style={[StyleSheet.absoluteFill, tall ? ui.skewLess : ui.skew, { backgroundColor: pressed ? C.accent : color, borderLeftWidth: edge ? 7 : 0, borderLeftColor: edge }]} />
+      <Shape bleed={bleed} draw={draw(theme, { edge, pressed, variant })} />
+      <OnSurface surface="card">{children}</OnSurface>
+    </View>
+  );
+}
+
+/** Rótulo con la forma de los botones del tema. */
+export function Plate({ face, children, style }: { face: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { theme } = useTheme();
+  const { bleed, draw } = FACE[theme.id];
+  return (
+    <View style={[{ paddingHorizontal: 26, paddingVertical: 6 }, style]}>
+      <Shape bleed={bleed} draw={draw({ face })} />
       {children}
+    </View>
+  );
+}
+
+export function Bar({ value, color, height = 10, track }: { value: number; color: string; height?: number; track?: string }) {
+  const { theme, C } = useTheme();
+  return <View style={{ height }}><Shape draw={BAR[theme.id](Math.min(1, Math.max(0, value)), color, track ?? C.bg)} /></View>;
+}
+
+/** El número de un rango dentro del marco del tema. */
+export function Badge({ rank, color, label, glow }: { rank: number; color: string; label: string; glow?: 'on' | 'fading' | 'off' | null }) {
+  const { theme, type } = useTheme();
+  const { ink, size, draw } = BADGE[theme.id];
+  const text = type(Math.round((rank > 9 ? size * 0.8 : size) / theme.scale), true);
+  return (
+    <View accessible accessibilityLabel={label} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', opacity: glow === 'off' ? 0.45 : glow === 'fading' ? 0.75 : 1 }}>
+      <Svg width={64} height={64} viewBox="0 0 64 64" style={{ position: 'absolute' }}>{draw(color)}</Svg>
+      <Text style={[text, { color: ink ? theme.C.ink : color }, glow === 'on' && !ink && { textShadowColor: color, textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } }]}>{rank}</Text>
     </View>
   );
 }
@@ -23,21 +67,70 @@ export function goBack() {
   else router.replace('/');
 }
 
-export function Screen({ title, back, children }: { title: string; back?: boolean | (() => void); children: ReactNode }) {
-  const { top } = useSafeAreaInsets();
+const TILES = [['#FFF6F2', '#120A0C', -5, 0], ['#120A0C', '#FFF6F2', 4, 3], ['#FFF6F2', '#E0123A', -2, -2], ['#120A0C', '#FFF6F2', -5, 2], ['#FFF6F2', '#120A0C', 5, -1], ['#120A0C', '#FFC933', -3, 2]] as const;
+/** Letras recortadas de revista, cada una con su papel. Solo para palabras cortas de la propia app. */
+export function Collage({ text, size }: { text: string; size: number }) {
+  const { type } = useTheme();
+  const letters = [...text];
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 200" preserveAspectRatio="none" pointerEvents="none">
-        <Polygon points="62,0 100,0 100,46" fill="#3A0A17" />
-        <Polygon points="0,128 0,200 58,200" fill="#1D0F13" />
-      </Svg>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      {letters.map((c, i) => {
+        if (c === ' ') return <View key={i} style={{ width: size * 0.22 }} />;
+        const k = letters.slice(0, i).filter((x) => x !== ' ').length;
+        const [paper, ink, turn, down] = TILES[k % TILES.length];
+        return (
+          <View key={i} style={{ backgroundColor: paper, paddingHorizontal: size * 0.12, transform: [{ translateY: down }, { rotate: `${turn}deg` }] }}>
+            <Text style={[type(k % 3 === 2 ? size * 1.14 : size), { color: ink }]}>{k % 4 === 3 ? c.toLowerCase() : c.toUpperCase()}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Título de pantalla. `own`: lo has escrito tú, así que puede ser largo y va siempre legible. */
+function Title({ text, own }: { text: string; own?: boolean }) {
+  const { theme, C, type } = useTheme();
+  const long = text.length > 14;
+  const words = (size: number, color: string) => <Text accessibilityRole="header" style={[type(long ? size * 0.72 : size, true), { color }]}>{text}</Text>;
+  switch (theme.id) {
+    case 'mariposa':
+      return <Plate face="#CFCAD9" style={{ alignSelf: 'center', paddingHorizontal: 32, marginBottom: 6 }}>{words(30, C.ink)}</Plate>;
+    case 'espinas':
+      return <Plate face={C.accent} style={{ alignSelf: 'flex-start', paddingHorizontal: 32, paddingVertical: 10, marginLeft: -2, marginBottom: 6 }}>{words(34, C.ink)}</Plate>;
+    case 'marea':
+      return (
+        <View style={{ alignSelf: 'flex-start', paddingRight: 28, marginBottom: 4 }}>
+          <View style={{ position: 'absolute', left: -40, right: 0, bottom: 9, height: 20, backgroundColor: '#0F6FE0', transform: [{ skewX: '-18deg' }] }} />
+          {words(44, theme.onGround)}
+        </View>
+      );
+    case 'sintonia':
+      return (
+        <View style={{ alignSelf: 'flex-start', marginBottom: 4 }}>
+          {words(44, theme.onGround)}
+          <View style={{ flexDirection: 'row', height: 8 }}>{TV_BARS.map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}</View>
+        </View>
+      );
+    case 'golpe':
+      return own || long ? (
+        <Plate face={C.ink} style={{ alignSelf: 'flex-start', paddingVertical: 2, marginBottom: 8, transform: [{ rotate: '-2deg' }] }}>{words(36, C.text)}</Plate>
+      ) : (
+        <View accessible accessibilityRole="header" accessibilityLabel={text} style={{ alignSelf: 'flex-start', marginBottom: 10, transform: [{ rotate: '-3deg' }] }}><Collage text={text} size={text.length > 8 ? 30 : 44} /></View>
+      );
+  }
+}
+
+export function Screen({ title, own, back, children }: { title: string; own?: boolean; back?: boolean | (() => void); children: ReactNode }) {
+  const { top } = useSafeAreaInsets();
+  const { theme, ui } = useTheme();
+  const Ground = GROUND[theme.id];
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.ground }}>
+      <Ground />
       <ScrollView contentContainerStyle={[ui.screen, { paddingTop: top + 18 }]} keyboardShouldPersistTaps="handled">
         {back && <View style={ui.row}><Button quiet label="‹ Volver" accessibilityLabel="Volver" onPress={back === true ? goBack : back} /></View>}
-        <View style={ui.banner}>
-          <View style={ui.bannerShadow} />
-          <View style={ui.bannerFace} />
-          <Text accessibilityRole="header" style={ui.title}>{title}</Text>
-        </View>
+        <Title text={title} own={own} />
         {children}
       </ScrollView>
     </View>
@@ -45,6 +138,10 @@ export function Screen({ title, back, children }: { title: string; back?: boolea
 }
 
 export function Button({ label, accessibilityLabel, onPress, disabled, quiet, light, selected }: { label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; quiet?: boolean; light?: boolean; selected?: boolean }) {
+  const { theme, type } = useTheme();
+  const kind: ButtonKind = light ? 'light' : quiet ? 'quiet' : 'main';
+  const look = theme.buttons[useSurface()][kind];
+  const { bleed, draw } = FACE[theme.id];
   return (
     <Pressable
       accessibilityRole="button"
@@ -52,9 +149,9 @@ export function Button({ label, accessibilityLabel, onPress, disabled, quiet, li
       accessibilityState={selected === undefined ? undefined : { selected }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [ui.button, (pressed || disabled) && { opacity: 0.45 }]}>
-      <View style={[StyleSheet.absoluteFill, ui.skewMore, quiet ? ui.quiet : { backgroundColor: light ? C.text : C.accent }]} />
-      <Text style={[ui.buttonText, light && { color: C.ink }]}>{label}</Text>
+      style={({ pressed }) => [{ minHeight: 46, minWidth: 46, paddingHorizontal: 18, marginHorizontal: 4, alignItems: 'center', justifyContent: 'center' }, (pressed || disabled) && { opacity: 0.45 }]}>
+      <Shape bleed={bleed} draw={draw(look)} />
+      <Text style={[type(16), { color: look.text }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -62,6 +159,7 @@ export function Button({ label, accessibilityLabel, onPress, disabled, quiet, li
 /** Pide un segundo toque antes de ejecutar algo que borra datos. */
 export function ConfirmButton({ label, confirm = 'Sí, borrar', onConfirm }: { label: string; confirm?: string; onConfirm: () => void }) {
   const [armed, setArmed] = useState(false);
+  const { ui } = useTheme();
   return armed ? (
     <View style={ui.row}>
       <Button label={confirm} onPress={() => { setArmed(false); onConfirm(); }} />
@@ -74,25 +172,9 @@ export function ConfirmButton({ label, confirm = 'Sí, borrar', onConfirm }: { l
   );
 }
 
-export const ui = StyleSheet.create({
-  screen: { padding: 20, paddingBottom: 40, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  skew: { transform: [{ skewX: '-4deg' }] },
-  skewLess: { transform: [{ skewX: '-0.8deg' }] },
-  skewMore: { transform: [{ skewX: '-12deg' }] },
-  banner: { alignSelf: 'flex-start', paddingHorizontal: 22, paddingVertical: 4, marginLeft: 6, marginBottom: 12, transform: [{ rotate: '-3deg' }] },
-  bannerFace: { ...StyleSheet.absoluteFill, backgroundColor: C.accent, transform: [{ skewX: '-14deg' }] },
-  bannerShadow: { ...StyleSheet.absoluteFill, left: 7, top: 7, right: -7, bottom: -7, backgroundColor: C.text, transform: [{ skewX: '-14deg' }] },
-  title: { color: C.text, fontFamily: DISPLAY, fontSize: 38, lineHeight: 56, textTransform: 'uppercase' },
-  heading: { color: C.text, fontFamily: DISPLAY, fontSize: 24, lineHeight: 36, marginTop: 10, textTransform: 'uppercase' },
-  card: { paddingVertical: 14, paddingHorizontal: 20, gap: 8 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  text: { color: C.text, fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  name: { color: C.text, fontFamily: DISPLAY, fontSize: 20, lineHeight: 30, flexShrink: 1 },
-  dim: { color: C.dim, fontSize: 14 },
-  // «relative» evita que en web el fondo inclinado tape el campo.
-  input: { position: 'relative', color: C.text, fontSize: 16, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, minHeight: 46, flexGrow: 1, flexShrink: 1, minWidth: 0 },
-  button: { minHeight: 46, minWidth: 46, paddingHorizontal: 18, marginHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
-  quiet: { borderWidth: 1.5, borderColor: C.line },
-  buttonText: { color: C.text, fontFamily: DISPLAY, fontSize: 16, lineHeight: 24 },
-});
+/** Una línea de título que encoge hasta caber en `width`, sea cual sea la letra del tema. */
+export function FitText({ text, width, max, color, header }: { text: string; width: number; max: number; color: string; header?: boolean }) {
+  const { theme, type } = useTheme();
+  const size = fitSize(text, width / (theme.wide * theme.scale), max, 12);
+  return <Text numberOfLines={1} accessibilityRole={header ? 'header' : undefined} style={[type(size), { color, textAlign: 'center' }]}>{text}</Text>;
+}

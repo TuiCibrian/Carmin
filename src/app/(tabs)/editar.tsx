@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { BackupPanel } from '../../components/backup-panel';
 import { PointsPicker } from '../../components/points-form';
 import { ResetPanel } from '../../components/reset-panel';
 import { StatForm } from '../../components/stat-form';
-import { Button, C, ConfirmButton, Screen, Slab, ui } from '../../components/ui';
+import { ThemePicker } from '../../components/theme-picker';
+import { useTheme } from '../../components/theme';
+import { Button, ConfirmButton, Screen, Slab, Txt } from '../../components/ui';
 import { WebUpdates } from '../../components/web-app';
 import { addStat, editStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, removeStat, type Activity } from '../../lib/model';
 import { useStore } from '../../lib/store';
@@ -13,6 +15,7 @@ const NEW = 'new';
 
 /** Guarda al salir del campo; si queda vacío, recupera el nombre anterior. */
 function NameInput({ value, label, onSave }: { value: string; label: string; onSave: (name: string) => void }) {
+  const { ui } = useTheme();
   const [text, setText] = useState(value);
   return (
     <TextInput
@@ -30,6 +33,7 @@ function NameInput({ value, label, onSave }: { value: string; label: string; onS
 }
 
 function NewItem({ label, onAdd }: { label: string; onAdd: (name: string) => void }) {
+  const { C, ui } = useTheme();
   const [text, setText] = useState('');
   const add = () => {
     if (!text.trim()) return;
@@ -45,6 +49,7 @@ function NewItem({ label, onAdd }: { label: string; onAdd: (name: string) => voi
 }
 
 export default function Editar() {
+  const { ui } = useTheme();
   const { data, update } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const [statForm, setStatForm] = useState<string | null>(null);
@@ -58,8 +63,10 @@ export default function Editar() {
 
   return (
     <Screen title="Editar">
-      <Text style={ui.heading}>Estadísticas</Text>
-      <Text style={ui.dim}>Entre {MIN_STATS} y {MAX_STATS}. Cambia su nombre, su color y cómo se llaman sus rangos.</Text>
+      <ThemePicker />
+
+      <Txt kind="heading">Estadísticas</Txt>
+      <Txt kind="dim">Entre {MIN_STATS} y {MAX_STATS}. Cambia su nombre, su color y cómo se llaman sus rangos.</Txt>
       {data.stats.map((s) =>
         statForm === s.id ? (
           <StatForm
@@ -71,7 +78,7 @@ export default function Editar() {
           />
         ) : (
           <Slab key={s.id} edge={s.color} style={[ui.card, ui.between]}>
-            <Text style={ui.name}>{s.name}</Text>
+            <Txt kind="name">{s.name}</Txt>
             <Button quiet label="Editar" accessibilityLabel={`Editar ${s.name}`} onPress={() => setStatForm(s.id)} />
           </Slab>
         ),
@@ -82,7 +89,7 @@ export default function Editar() {
         data.stats.length < MAX_STATS && <View style={ui.row}><Button label="Nueva estadística" onPress={() => setStatForm(NEW)} /></View>
       )}
 
-      <Text style={ui.heading}>Actividades</Text>
+      <Txt kind="heading">Actividades</Txt>
       <NewItem
         label="Nueva actividad"
         onAdd={(name) => {
@@ -93,7 +100,7 @@ export default function Editar() {
       />
       {data.activities.map((a) =>
         open === a.id ? (
-          <Slab key={a.id} edge={C.accent} style={ui.card}>
+          <Slab key={a.id} style={ui.card}>
             <NameInput value={a.name} label={`Nombre de ${a.name}`} onSave={(name) => patchActivity(a.id, () => ({ name }))} />
             <PointsPicker stats={data.stats} points={a.points} onStep={(statId, by) => step(a.id, statId, by)} />
             <View style={ui.row}>
@@ -106,7 +113,7 @@ export default function Editar() {
           </Slab>
         ) : (
           <Slab key={a.id} style={[ui.card, ui.between]}>
-            <Text style={ui.text}>{a.name}</Text>
+            <Txt>{a.name}</Txt>
             <Button quiet label="Editar" accessibilityLabel={`Editar ${a.name}`} onPress={() => setOpen(a.id)} />
           </Slab>
         ),

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { StarChart } from '../../components/star-chart';
-import { Button, C, DISPLAY, Screen, Slab, ui } from '../../components/ui';
+import { useTheme } from '../../components/theme';
+import { Badge, Bar, Button, Screen, Slab, Txt } from '../../components/ui';
 import { WebNotices } from '../../components/web-app';
 import { titleFor, type Glow, type StatView } from '../../lib/game';
 import { BASE_TITLES } from '../../lib/model';
@@ -16,6 +17,7 @@ function difficulty({ adjust }: StatView): string | null {
 }
 
 export default function Perfil() {
+  const { C, ui } = useTheme();
   const { game } = useStore();
   const { stats, cap, unlocked, weekly } = game;
   const maxed = stats.filter((s) => s.rank === cap).length;
@@ -25,44 +27,33 @@ export default function Perfil() {
       <StarChart game={game} />
       {unlocked && stats.some((s) => s.stat.ranks.length === BASE_TITLES) && (
         <Slab edge={C.gold} style={ui.card}>
-          <Text style={ui.name}>Tienes rangos por nombrar</Text>
-          <Text style={ui.text}>Se han abierto los niveles 6 a 10. Decide cómo se llaman en las estadísticas que creaste y reordena los que ya tenían.</Text>
+          <Txt kind="name">Tienes rangos por nombrar</Txt>
+          <Txt>Se han abierto los niveles 6 a 10. Decide cómo se llaman en las estadísticas que creaste y reordena los que ya tenían.</Txt>
           <View style={ui.row}><Button label="Nombrar rangos" onPress={() => router.push('/rangos')} /></View>
         </Slab>
       )}
       {weekly?.ready && (
-        <Text style={ui.text}>
-          Stat de la semana: <Text style={{ color: weekly.stat.color }}>{weekly.stat.name}</Text>
-        </Text>
+        <Slab edge={weekly.stat.color} style={ui.card}>
+          <Txt>Stat de la semana: <Txt style={{ color: weekly.stat.color }}>{weekly.stat.name}</Txt></Txt>
+        </Slab>
       )}
-      {maxed > 0 && !unlocked && <Text style={ui.text}>{maxed} de {stats.length} al máximo</Text>}
+      {maxed > 0 && !unlocked && <Txt>{maxed} de {stats.length} al máximo</Txt>}
       {stats.map((view) => {
         const { stat: s, rank, ratio, remaining, glow } = view;
         const note = difficulty(view);
         const lit = glow === 'on';
         return (
-          <Slab key={s.id} edge={s.color} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <Text
-              accessibilityLabel={`Rango ${rank} de ${cap}`}
-              style={[
-                { color: s.color, fontFamily: DISPLAY, fontSize: 48, lineHeight: 70, minWidth: 54, textAlign: 'center' },
-                lit && { textShadowColor: s.color, textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } },
-                glow === 'fading' && { opacity: 0.75 },
-                glow === 'off' && { opacity: 0.4 },
-              ]}>
-              {rank}
-            </Text>
+          <Slab key={s.id} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }]}>
+            <Badge rank={rank} color={s.color} glow={glow} label={`Rango ${rank} de ${cap}`} />
             <View style={{ flex: 1, gap: 4 }}>
               <View>
-                <Text style={ui.name}>{s.name}</Text>
-                <Text style={[ui.text, { color: s.color }]}>{titleFor(s, rank)}</Text>
+                <Txt kind="name">{s.name}</Txt>
+                <Txt style={{ color: s.color }}>{titleFor(s, rank)}</Txt>
               </View>
-              <View style={[ui.skewMore, { height: 10, backgroundColor: C.bg }]}>
-                <View style={{ height: 10, width: `${ratio * 100}%`, backgroundColor: s.color }} />
-              </View>
-              <Text style={ui.dim}>{remaining ? `Faltan ${remaining} para el rango ${rank + 1}` : 'Rango máximo'}</Text>
-              {note && <Text style={ui.dim}>{note}</Text>}
-              {glow && <Text style={[ui.dim, lit && { color: s.color }]}>{GLOW[glow]}</Text>}
+              <Bar value={ratio} color={s.color} />
+              <Txt kind="dim">{remaining ? `Faltan ${remaining} para el rango ${rank + 1}` : 'Rango máximo'}</Txt>
+              {note && <Txt kind="dim">{note}</Txt>}
+              {glow && <Txt kind="dim" style={lit && { color: s.color }}>{GLOW[glow]}</Txt>}
             </View>
           </Slab>
         );

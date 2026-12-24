@@ -2,7 +2,7 @@
   "expo": {
     "name": "Carmin",
     "slug": "carmin",
-    "version": "1.5.1",
+    "version": "1.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.geodev.carmin",
-      "versionCode": 8
+      "versionCode": 11
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -33,6 +33,51 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Mariposa",
+            "ios": "./assets/temas/mariposa-icono.png",
+            "android": {
+              "foregroundImage": "./assets/temas/mariposa-frente.png",
+              "backgroundImage": "./assets/temas/mariposa-fondo.png",
+              "backgroundColor": "#4A3183",
+              "monochromeImage": "./assets/android-icon-monochrome.png"
+            }
+          },
+          {
+            "name": "Espinas",
+            "ios": "./assets/temas/espinas-icono.png",
+            "android": {
+              "foregroundImage": "./assets/temas/espinas-frente.png",
+              "backgroundImage": "./assets/temas/espinas-fondo.png",
+              "backgroundColor": "#C24A0C",
+              "monochromeImage": "./assets/android-icon-monochrome.png"
+            }
+          },
+          {
+            "name": "Marea",
+            "ios": "./assets/temas/marea-icono.png",
+            "android": {
+              "foregroundImage": "./assets/temas/marea-frente.png",
+              "backgroundImage": "./assets/temas/marea-fondo.png",
+              "backgroundColor": "#051440",
+              "monochromeImage": "./assets/android-icon-monochrome.png"
+            }
+          },
+          {
+            "name": "Sintonia",
+            "ios": "./assets/temas/sintonia-icono.png",
+            "android": {
+              "foregroundImage": "./assets/temas/sintonia-frente.png",
+              "backgroundImage": "./assets/temas/sintonia-fondo.png",
+              "backgroundColor": "#FFCC00",
+              "monochromeImage": "./assets/android-icon-monochrome.png"
+            }
+          }
+        ]
       ],
       "./plugins/with-short-object-paths"
     ],

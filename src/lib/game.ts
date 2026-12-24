@@ -1,4 +1,6 @@
-import { ALL_TITLES, LINK_RANK, MAX_AFFINITY, type Activity, type AppData, type Link, type LogEntry, type Moment, type Points, type Stat } from './model.ts';
+import { WORLD, type Finale } from './dialogues.ts';
+import { ALL_TITLES, LINK_RANK, MAX_AFFINITY, ownCards, type Activity, type AppData, type Link, type LogEntry, type Moment, type Points, type Stat } from './model.ts';
+import { MINOR_LEVEL, minorView, type Minor } from './minor.ts';
 
 /** Puntos para pasar de cada nivel al siguiente, antes de ajustar la dificultad. */
 export const COSTS = [20, 30, 50, 80, 100, 120, 140, 160, 180];
@@ -202,11 +204,15 @@ export function linkView(data: AppData, link: Link, now: number): LinkView {
   };
 }
 
+/** Un momento de la lista o, con sus propios puntos, uno inventado para esta vez. */
+export type LinkEvent = { name: string; affinity: number; points?: Points };
 export type LinkGain = { link: Link; affinity: number; before: number; after: number };
-/** Registra un momento con alguien: da brillo y, si tiene estadística, un punto. */
-export function meet(data: AppData, link: Link, moment: (typeof MOMENTS)[number], id: string, at = Date.now()): Outcome {
+/** Registra un momento con alguien: da brillo y, si tiene estadística, un punto. Un evento personalizado trae los suyos. */
+export function meet(data: AppData, link: Link, moment: LinkEvent, id: string, at = Date.now()): Outcome {
   const { rank } = linkView(data, link, at);
-  const item = { id, name: `${moment.name} con ${link.name}`, points: link.stat ? { [link.stat]: 1 } : {} };
+  // «Cena con Ana» no debe quedar como «Cena con Ana con Ana».
+  const named = ` ${moment.name.toLowerCase()} `.includes(` ${link.name.toLowerCase()} `);
+  const item = { id, name: named ? moment.name : `${moment.name} con ${link.name}`, points: moment.points ?? (link.stat ? { [link.stat]: 1 } : {}) };
   return { ...register(data, item, id, at, { link: link.id, affinity: moment.affinity }), link: { link, affinity: moment.affinity, before: rank, after: rank } };
 }
 
@@ -214,15 +220,44 @@ export function meet(data: AppData, link: Link, moment: (typeof MOMENTS)[number]
 export function advance(data: AppData, link: Link, story: string, id: string, at = Date.now()): Outcome {
   const { rank } = linkView(data, link, at);
   const entry: LogEntry = { id, at, name: `Avance con ${link.name}`, points: {}, link: link.id, affinity: MAX_AFFINITY, memory: story.trim(), up: true };
-  return { entry, gains: [], rankUps: [], unlocked: false, link: { link, affinity: MAX_AFFINITY, before: rank, after: Math.min(LINK_RANK, rank + 1) } };
+  const gain = { link, affinity: MAX_AFFINITY, before: rank, after: Math.min(LINK_RANK, rank + 1) };
+  const goals = goalsOf({ ...data, log: [entry, ...data.log] }, [], gain, at);
+  if (goals.includes('all')) entry.finale = finaleOf(data);
+  return { entry, gains: [], rankUps: [], unlocked: false, cap: play(data, at).cap, goals, link: gain };
 }
 
 export type Gain = { stat: Stat; points: number };
 export type RankUp = { stat: Stat; before: number; after: number };
-export type Outcome = { entry: LogEntry; gains: Gain[]; rankUps: RankUp[]; unlocked: boolean; link?: LinkGain };
+/** Metas que abarcan varias cosas a la vez: todas las estadísticas, todos los Social Links o las dos. */
+export type Goal = 'stats' | 'links' | 'all';
+export type Outcome = { entry: LogEntry; gains: Gain[]; rankUps: RankUp[]; unlocked: boolean; /** Techo que había antes de registrar. */ cap: number; goals: Goal[]; link?: LinkGain; minor?: MinorGain };
+
+/** Con todo al máximo: El Mundo es para ti si nadie lo tiene; si ya tiene dueño, El Universo. */
+const finaleOf = (data: AppData): Finale => (data.links.some((k) => k.arcana === WORLD) || ownCards(data).includes('world') ? 'universe' : 'world');
+
+/** Qué metas acaba de completar un registro. Con un solo Social Link basta su propia celebración. */
+function goalsOf(data: AppData, rankUps: RankUp[], link: LinkGain | undefined, at: number): Goal[] {
+  const statTop = rankUps.some((r) => r.after === LAST_RANK);
+  const linkTop = !!link && link.before < LINK_RANK && link.after === LINK_RANK;
+  if (!statTop && !linkTop) return [];
+  const stats = play(data, at).stats.every((s) => s.rank === LAST_RANK);
+  const links = data.links.length > 0 && data.links.every((k) => linkView(data, k, at).rank === LINK_RANK);
+  return [...(statTop && stats ? ['stats' as const] : []), ...(linkTop && links && data.links.length > 1 ? ['links' as const] : []), ...(stats && links ? ['all' as const] : [])];
+}
+
+export type MinorGain = { minor: Minor; /** Nivel al que llega. */ level: number };
+/** Sube un nivel a alguien con arcano menor. Puede llevar puntos de estadísticas y lo que pasó. */
+export function raise(data: AppData, minor: Minor, { story, points }: { story: string; points: Points }, id: string, at = Date.now()): Outcome {
+  const { level } = minorView(data, minor.id);
+  const memory = story.trim();
+  return {
+    ...register(data, { id, name: `Avance con ${minor.name}`, points }, id, at, { minor: minor.id, ...(memory && { memory }) }),
+    minor: { minor, level: Math.min(MINOR_LEVEL, level + 1) },
+  };
+}
 
 /** Prepara el registro de algo recién hecho, con el punto extra de la semana si toca, y qué provoca. */
-export function register(data: AppData, item: Activity, id: string, at = Date.now(), moment?: Partial<Moment>): Outcome {
+export function register(data: AppData, item: Activity, id: string, at = Date.now(), moment?: Partial<Moment> & Pick<LogEntry, 'minor'>): Outcome {
   const before = play(data, at);
   const { weekly } = before;
   const entry: LogEntry = { id, at, name: item.name, points: item.points, ...moment };
@@ -230,14 +265,20 @@ export function register(data: AppData, item: Activity, id: string, at = Date.no
     entry.points = { ...item.points, [weekly.stat.id]: item.points[weekly.stat.id] + 1 };
     entry.bonus = weekly.stat.id;
   }
-  const after = play({ ...data, log: [entry, ...data.log] }, at);
+  const next = { ...data, log: [entry, ...data.log] };
+  const after = play(next, at);
+  const rankUps = after.stats
+    .map((s, i) => ({ stat: s.stat, before: before.stats[i].rank, after: s.rank }))
+    .filter((r) => r.after > r.before);
+  const goals = goalsOf(next, rankUps, undefined, at);
+  if (goals.includes('all')) entry.finale = finaleOf(data);
   return {
     entry,
     gains: data.stats.filter((s) => entry.points[s.id] > 0).map((stat) => ({ stat, points: entry.points[stat.id] })),
-    rankUps: after.stats
-      .map((s, i) => ({ stat: s.stat, before: before.stats[i].rank, after: s.rank }))
-      .filter((r) => r.after > r.before),
+    rankUps,
     unlocked: after.unlocked && !before.unlocked,
+    cap: before.cap,
+    goals,
   };
 }
 

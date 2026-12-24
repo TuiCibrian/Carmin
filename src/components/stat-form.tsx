@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { isTooDark, PALETTE, readColor } from '../lib/colors';
 import { allTitles } from '../lib/game';
 import { ALL_TITLES, BASE_TITLES, freeColor, MIN_STATS, type Stat, type StatDraft } from '../lib/model';
 import { useStore } from '../lib/store';
 import { cleanNames, RankFields, suggestNames } from './rank-names';
-import { Button, C, ConfirmButton, Slab, ui } from './ui';
+import { useTheme } from './theme';
+import { Button, ConfirmButton, Slab, Txt } from './ui';
 
-function ColorPicker({ color, onChange }: { color: string; onChange: (color: string) => void }) {
+export function ColorPicker({ color, onChange }: { color: string; onChange: (color: string) => void }) {
+  const { C, ui } = useTheme();
   const [text, setText] = useState(color);
   const typed = readColor(text);
   return (
@@ -38,14 +40,15 @@ function ColorPicker({ color, onChange }: { color: string; onChange: (color: str
           onChangeText={(t) => { setText(t); const c = readColor(t); if (c) onChange(c); }}
         />
       </View>
-      {!typed && <Text style={ui.dim}>Escribe un color como #3FA9F5, o toca uno de la lista.</Text>}
-      {typed && isTooDark(typed) && <Text style={ui.dim}>Es muy oscuro: casi no se verá sobre el fondo.</Text>}
+      {!typed && <Txt kind="dim">Escribe un color como #3FA9F5, o toca uno de la lista.</Txt>}
+      {typed && isTooDark(typed) && <Txt kind="dim">Es muy oscuro: casi no se verá sobre el fondo.</Txt>}
     </>
   );
 }
 
 /** Crea o edita una estadística. Nada se guarda hasta pulsar el botón. */
 export function StatForm({ stat, onSave, onCancel, onDelete }: { stat?: Stat; onSave: (draft: StatDraft) => void; onCancel: () => void; onDelete?: () => void }) {
+  const { C, ui } = useTheme();
   const { data, game } = useStore();
   const [name, setName] = useState(stat?.name ?? '');
   const [color, setColor] = useState(stat?.color ?? freeColor(data));
@@ -57,22 +60,22 @@ export function StatForm({ stat, onSave, onCancel, onDelete }: { stat?: Stat; on
   const named = names.every((n) => n.trim());
   const ready = !!name.trim() && named;
   return (
-    <Slab tall edge={color} style={ui.card}>
+    <Slab edge={color} style={ui.card}>
       <TextInput style={ui.input} placeholder="¿Cómo se llama?" accessibilityLabel="Nombre de la estadística" placeholderTextColor={C.dim} maxLength={40} value={name} onChangeText={setName} />
-      <Text style={ui.text}>Color</Text>
+      <Txt>Color</Txt>
       <ColorPicker color={color} onChange={setColor} />
-      <Text style={ui.text}>Nombres de los {names.length} rangos</Text>
-      <Text style={ui.dim}>Arrástralos por las tres rayas para cambiar el orden.</Text>
+      <Txt>Nombres de los {names.length} rangos</Txt>
+      <Txt kind="dim">Arrástralos por las tres rayas para cambiar el orden.</Txt>
       <RankFields names={names} onChange={setNames} color={color} />
       {!named && <View style={ui.row}><Button quiet label="Sugerir nombres" onPress={() => setNames(suggestNames(names))} /></View>}
-      {!ready && <Text style={ui.dim}>Ponle nombre a la estadística y a todos sus rangos.</Text>}
+      {!ready && <Txt kind="dim">Ponle nombre a la estadística y a todos sus rangos.</Txt>}
       <View style={ui.row}>
         <Button label={stat ? 'Guardar' : 'Crear estadística'} disabled={!ready} onPress={() => onSave({ name: name.trim(), color, ranks: cleanNames(names) })} />
         <Button quiet label="Cancelar" onPress={onCancel} />
       </View>
       {stat && (onDelete
-        ? <><Text style={ui.dim}>Al borrarla se pierden también sus puntos.</Text><ConfirmButton label="Borrar estadística" onConfirm={onDelete} /></>
-        : <Text style={ui.dim}>No se puede borrar: hacen falta al menos {MIN_STATS}.</Text>)}
+        ? <><Txt kind="dim">Al borrarla se pierden también sus puntos.</Txt><ConfirmButton label="Borrar estadística" onConfirm={onDelete} /></>
+        : <Txt kind="dim">No se puede borrar: hacen falta al menos {MIN_STATS}.</Txt>)}
     </Slab>
   );
 }
