@@ -1,16 +1,16 @@
 import { DECK, type Arcana } from './tarot.ts';
 
 export type Points = Record<string, number>;
-export type Stat = { id: string; name: string; color: string; ranks: string[]; createdAt?: number };
+export type Stat = { id: string; name: string; color: string; /** Diez nombres; las creadas antes de abrirse los niveles extra empiezan con cinco. */ ranks: string[]; createdAt?: number };
 export type Activity = { id: string; name: string; points: Points };
-/** Tarea de una vez: al completarla pasa al historial y deja de estar pendiente. */
+/** Actividad de una vez: al completarla pasa al historial y deja de estar pendiente. */
 export type Task = Activity;
 /** Guarda una copia del nombre y los puntos: editar una actividad no altera el pasado. */
 export type LogEntry = { id: string; at: number; name: string; points: Points; /** Estadística que recibió el punto extra de la semana. */ bonus?: string } & Partial<Moment>;
 /** Lo que un registro aporta a un Social Link. */
-export type Moment = { link: string; affinity: number; /** Recuerdo de la subida de rango. */ memory: string };
-/** Una persona o un grupo. Su rango no se guarda: sale de los momentos del historial. */
-export type Link = { id: string; name: string; arcana: string; /** Estadística que sube al verse. */ stat?: string; photo?: string; createdAt: number };
+export type Moment = { link: string; affinity: number; /** Lo que pasó, contado por ti. */ memory: string; /** Marca un avance: sube un rango. */ up: true };
+/** Una persona o un grupo. Su rango es el nivel base más los avances del historial. */
+export type Link = { id: string; name: string; arcana: string; /** Rango con el que empieza. */ base: number; /** Estadística que sube al verse; puede no haber ninguna. */ stat?: string; photo?: string; createdAt: number };
 /** Rastro de una estadística borrada: hace falta para que los rangos ya ganados no cambien. */
 export type RemovedStat = { id: string; createdAt?: number; removedAt: number };
 export type AppData = {
@@ -26,25 +26,36 @@ export type AppData = {
   adaptiveFrom: number;
 };
 
-const RANK_TITLES = 5; // los títulos de los rangos 6 a 10 están en game.ts
+export const BASE_TITLES = 5;
+export const ALL_TITLES = 10;
+export const LINK_RANK = 10;
 export const MIN_STATS = 3; // la estrella necesita al menos tres puntas
 export const MAX_STATS = 8;
 export const MAX_POINTS = 5;
 export const MAX_AFFINITY = 3;
 export const COLORS = ['#3FA9F5', '#FF5A36', '#2ED3A2', '#FFC933', '#F56BD0', '#9B7BFF', '#B6E24A', '#FF9F45'];
-const GENERIC_RANKS = ['Novato', 'Aprendiz', 'Competente', 'Experto', 'Maestro'];
+export const GENERIC_RANKS = ['Novato', 'Aprendiz', 'Competente', 'Experto', 'Maestro'];
 
 /** Nombres por defecto hasta la 1.1; los id no cambian porque el historial los usa. */
 const OLD_NAMES: Record<string, [string, string]> = { agallas: ['Agallas', 'Valor'], encanto: ['Encanto', 'Carisma'] };
 
+/** Rangos 6 a 10 de las cinco estadísticas de fábrica. */
+const HIGH_TITLES: Record<string, string[]> = {
+  conocimiento: ['Lúcido', 'Visionario', 'Iluminado', 'Oráculo', 'Omnisciente'],
+  agallas: ['Intrépido', 'Heroico', 'Épico', 'Titánico', 'Legendario'],
+  destreza: ['Preciso', 'Magistral', 'Fulgurante', 'Sublime', 'Perfecto'],
+  amabilidad: ['Protector', 'Altruista', 'Inspirador', 'Angelical', 'Santo'],
+  encanto: ['Cautivador', 'Deslumbrante', 'Hipnótico', 'Icónico', 'Mítico'],
+};
+
 export const DEFAULT_DATA: AppData = {
   version: 1,
   stats: [
-    { id: 'conocimiento', name: 'Conocimiento', color: COLORS[0], ranks: ['Curioso', 'Aplicado', 'Instruido', 'Erudito', 'Sabio'] },
-    { id: 'agallas', name: 'Valor', color: COLORS[1], ranks: ['Prudente', 'Decidido', 'Audaz', 'Temerario', 'Indomable'] },
-    { id: 'destreza', name: 'Destreza', color: COLORS[2], ranks: ['Torpe', 'Mañoso', 'Hábil', 'Virtuoso', 'Prodigioso'] },
-    { id: 'amabilidad', name: 'Amabilidad', color: COLORS[3], ranks: ['Cordial', 'Atento', 'Generoso', 'Compasivo', 'Bondadoso'] },
-    { id: 'encanto', name: 'Carisma', color: COLORS[4], ranks: ['Discreto', 'Simpático', 'Carismático', 'Magnético', 'Irresistible'] },
+    { id: 'conocimiento', name: 'Conocimiento', color: COLORS[0], ranks: ['Curioso', 'Aplicado', 'Instruido', 'Erudito', 'Sabio', ...HIGH_TITLES.conocimiento] },
+    { id: 'agallas', name: 'Valor', color: COLORS[1], ranks: ['Prudente', 'Decidido', 'Audaz', 'Temerario', 'Indomable', ...HIGH_TITLES.agallas] },
+    { id: 'destreza', name: 'Destreza', color: COLORS[2], ranks: ['Torpe', 'Mañoso', 'Hábil', 'Virtuoso', 'Prodigioso', ...HIGH_TITLES.destreza] },
+    { id: 'amabilidad', name: 'Amabilidad', color: COLORS[3], ranks: ['Cordial', 'Atento', 'Generoso', 'Compasivo', 'Bondadoso', ...HIGH_TITLES.amabilidad] },
+    { id: 'encanto', name: 'Carisma', color: COLORS[4], ranks: ['Discreto', 'Simpático', 'Carismático', 'Magnético', 'Irresistible', ...HIGH_TITLES.encanto] },
   ],
   activities: [
     { id: 'leer', name: 'Leer un rato', points: { conocimiento: 2 } },
@@ -67,7 +78,7 @@ export function newId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-/** El registro reutiliza el id de la tarea: un doble toque no puede sumar los puntos dos veces. */
+/** El registro reutiliza el id de la actividad: un doble toque no puede sumar los puntos dos veces. */
 export function completeTask(data: AppData, entry: LogEntry): AppData {
   if (!data.tasks.some((t) => t.id === entry.id)) return data;
   return {
@@ -86,17 +97,17 @@ export function undoTask(data: AppData, task: Task): AppData {
 }
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
-/** Cada persona cuenta una vez al día: importa verse, no acumular mensajes. */
+/** Cada persona cuenta una vez al día: importa verse, no acumular mensajes. Los avances van aparte. */
 export function metToday(data: AppData, linkId: string, at: number): boolean {
-  return data.log.some((l) => l.link === linkId && sameDay(l.at, at));
+  return data.log.some((l) => l.link === linkId && !l.up && sameDay(l.at, at));
 }
 export function addMoment(data: AppData, entry: LogEntry): AppData {
-  return entry.link && metToday(data, entry.link, entry.at) ? data : { ...data, log: [entry, ...data.log] };
+  return entry.link && !entry.up && metToday(data, entry.link, entry.at) ? data : { ...data, log: [entry, ...data.log] };
 }
 export function setMemory(data: AppData, entryId: string, memory: string): AppData {
   return { ...data, log: data.log.map((l) => (l.id === entryId ? { ...l, memory: memory.trim() || undefined } : l)) };
 }
-const forget = ({ link: _link, affinity: _affinity, memory: _memory, ...rest }: LogEntry): LogEntry => rest;
+const forget = ({ link: _link, affinity: _affinity, memory: _memory, up: _up, ...rest }: LogEntry): LogEntry => rest;
 /** Quita a la persona y sus recuerdos. Los puntos ganados juntos se quedan. */
 export function removeLink(data: AppData, id: string): AppData {
   return { ...data, links: data.links.filter((k) => k.id !== id), log: data.log.map((l) => (l.link === id ? forget(l) : l)) };
@@ -106,10 +117,36 @@ export function removeArcana(data: AppData, id: string): AppData {
   if (data.arcana.length <= 1 || data.links.some((k) => k.arcana === id)) return data;
   return { ...data, arcana: data.arcana.filter((a) => a.id !== id) };
 }
+const plain = (text: string) => text.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ');
+const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
+/** «13», «013» y «XIII» son el mismo número. */
+function numeral(text: string): string {
+  const n = plain(text);
+  if (/^\d+$/.test(n)) return String(Number(n));
+  if (!/^(c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/.test(n) || !n) return n;
+  return String([...n].reduce((sum, c, i) => sum + (ROMAN[c] < (ROMAN[n[i + 1]] ?? 0) ? -ROMAN[c] : ROMAN[c]), 0));
+}
+/** Qué repite este arcano de otro de la baraja. Se admiten varios sin número. */
+export function arcanaClash(deck: Arcana[], draft: Arcana): { field: 'name' | 'number'; other: Arcana } | null {
+  const others = deck.filter((a) => a.id !== draft.id);
+  const name = others.find((a) => plain(a.name) === plain(draft.name));
+  if (name) return { field: 'name', other: name };
+  const number = numeral(draft.number) && others.find((a) => numeral(a.number) === numeral(draft.number));
+  return number ? { field: 'number', other: number } : null;
+}
+/** Originales borrados que se pueden recuperar sin repetir nombre ni número. */
+export function missingArcana(data: AppData): Arcana[] {
+  return DECK.filter((o) => !data.arcana.some((a) => a.id === o.id) && !arcanaClash(data.arcana, o));
+}
 /** Devuelve a la baraja los arcanos originales borrados, sin tocar los que hayas editado. */
 export function restoreDeck(data: AppData): AppData {
   const own = data.arcana.filter((a) => !DECK.some((o) => o.id === a.id));
-  return { ...data, arcana: [...DECK.map((o) => data.arcana.find((a) => a.id === o.id) ?? o), ...own] };
+  const back = missingArcana(data);
+  return { ...data, arcana: [...DECK.flatMap((o) => data.arcana.find((a) => a.id === o.id) ?? back.find((a) => a.id === o.id) ?? []), ...own] };
+}
+/** Cada arcano es de una sola persona. */
+export function freeArcana(data: AppData, linkId?: string): Arcana[] {
+  return data.arcana.filter((a) => !data.links.some((k) => k.arcana === a.id && k.id !== linkId) || data.links.some((k) => k.id === linkId && k.arcana === a.id));
 }
 /** Identificadores de todas las fotos en uso. */
 export function photoIds(data: AppData): string[] {
@@ -131,10 +168,18 @@ export function undoReset(data: AppData, previous: AppData): AppData {
   };
 }
 
-export function addStat(data: AppData, name: string, createdAt = Date.now()): AppData {
+export type StatDraft = Pick<Stat, 'name' | 'color' | 'ranks'>;
+/** El primer color de siempre que aún no use ninguna estadística. */
+export function freeColor(data: AppData): string {
+  return COLORS.find((c) => !data.stats.some((s) => s.color.toUpperCase() === c)) ?? COLORS[0];
+}
+export function addStat(data: AppData, draft: StatDraft, createdAt = Date.now()): AppData {
   if (data.stats.length >= MAX_STATS) return data;
-  const color = COLORS.find((c) => !data.stats.some((s) => s.color === c)) ?? COLORS[0];
-  return { ...data, stats: [...data.stats, { id: newId(), name, color, ranks: GENERIC_RANKS, createdAt }] };
+  return { ...data, stats: [...data.stats, { ...draft, id: newId(), createdAt }] };
+}
+/** Si solo se han editado los cinco primeros nombres, los demás se quedan como estaban. */
+export function editStat(data: AppData, id: string, draft: StatDraft): AppData {
+  return { ...data, stats: data.stats.map((s) => (s.id === id ? { ...s, ...draft, ranks: [...draft.ranks, ...s.ranks.slice(draft.ranks.length)] } : s)) };
 }
 
 export function removeStat(data: AppData, id: string, removedAt = Date.now()): AppData {
@@ -175,8 +220,25 @@ export function parseBackup(raw: string): { data: AppData; photos: Photos } {
   return { data: checkData(rest), photos: photos as Photos };
 }
 
+/** En la 1.4 el rango salía de la afinidad: marca los momentos que ya subieron de rango para no perder ninguno. */
+function markOldRanks(data: AppData): AppData {
+  const old = data.links.filter((k) => (k as Partial<Link>).base === undefined);
+  if (old.length === 0) return data;
+  const costs = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const ups = new Set<string>();
+  for (const { id } of old) {
+    let rank = 0;
+    let have = 0;
+    for (const l of data.log.filter((x) => x.link === id).reverse().sort((a, b) => a.at - b.at)) {
+      have += l.affinity ?? 0;
+      while (rank < costs.length && have >= costs[rank]) { have -= costs[rank++]; ups.add(l.id); }
+    }
+  }
+  return { ...data, links: data.links.map((k) => ({ ...k, base: k.base ?? 1 })), log: data.log.map((l) => (ups.has(l.id) ? { ...l, up: true } : l)) };
+}
+
 function checkData(d: unknown): AppData {
-  // Los datos y copias anteriores a la 1.2 no tienen tareas.
+  // Los datos y copias anteriores a la 1.2 no tienen actividades de una vez.
   if (isObject(d) && d.tasks === undefined) d.tasks = [];
   // Ni los anteriores a la 1.3, dificultad adaptable.
   if (isObject(d) && d.removed === undefined) d.removed = [];
@@ -189,23 +251,29 @@ function checkData(d: unknown): AppData {
     isObject(d) && d.version === 1 &&
     Array.isArray(d.stats) && d.stats.length >= MIN_STATS && d.stats.length <= MAX_STATS &&
     d.stats.every((s) => isObject(s) && isText(s.id) && isText(s.name) && isText(s.color) && /^#[0-9a-f]{6}$/i.test(s.color) &&
-      Array.isArray(s.ranks) && s.ranks.length === RANK_TITLES && s.ranks.every(isText) && isMaybeTime(s.createdAt)) &&
+      Array.isArray(s.ranks) && (s.ranks.length === BASE_TITLES || s.ranks.length === ALL_TITLES) && s.ranks.every(isText) && isMaybeTime(s.createdAt)) &&
     isTime(d.adaptiveFrom) &&
     Array.isArray(d.removed) && d.removed.every((r) => isObject(r) && isText(r.id) && isTime(r.removedAt) && isMaybeTime(r.createdAt)) &&
     Array.isArray(d.activities) && d.activities.every((a) => isObject(a) && isText(a.id) && isText(a.name) && isPoints(a.points)) &&
     Array.isArray(d.tasks) && d.tasks.every((t) => isObject(t) && isText(t.id) && isText(t.name) && isPoints(t.points)) &&
     Array.isArray(d.log) && d.log.every((l) => isObject(l) && isText(l.id) && isText(l.name) && isTime(l.at) && isPoints(l.points, MAX_POINTS + 1) &&
-      isMaybeText(l.bonus) && isMaybeText(l.link) && isMaybeText(l.memory) &&
+      isMaybeText(l.bonus) && isMaybeText(l.link) && isMaybeText(l.memory) && (l.up === undefined || l.up === true) &&
       (l.affinity === undefined || (Number.isInteger(l.affinity) && (l.affinity as number) >= 0 && (l.affinity as number) <= MAX_AFFINITY))) &&
     Array.isArray(d.arcana) && d.arcana.length > 0 && d.arcana.every((a) => isObject(a) && isText(a.id) && isText(a.name) &&
       typeof a.number === 'string' && typeof a.meaning === 'string' && isMaybeText(a.photo)) &&
     Array.isArray(d.links) && d.links.every((k) => isObject(k) && isText(k.id) && isText(k.name) && isMaybeText(k.stat) && isMaybeText(k.photo) &&
+      (k.base === undefined || (Number.isInteger(k.base) && (k.base as number) >= 1 && (k.base as number) <= LINK_RANK)) &&
       isTime(k.createdAt) && (d.arcana as Arcana[]).some((a) => a.id === k.arcana)) &&
     uniqueIds(d.links) && uniqueIds(d.arcana) &&
     uniqueIds([...d.stats, ...d.removed]) && uniqueIds(d.activities) && uniqueIds(d.tasks) && uniqueIds(d.log);
   if (!ok) throw new Error('Formato de datos no reconocido');
   const data = d as unknown as AppData;
   // Solo cambia los nombres que siguen siendo los de fábrica.
-  const stats = data.stats.map((s) => (OLD_NAMES[s.id]?.[0] === s.name ? { ...s, name: OLD_NAMES[s.id][1] } : s));
-  return { ...data, stats };
+  const stats = data.stats.map((s) => ({
+    ...s,
+    name: OLD_NAMES[s.id]?.[0] === s.name ? OLD_NAMES[s.id][1] : s.name,
+    // Hasta la 1.4 las de fábrica solo guardaban cinco nombres.
+    ranks: s.ranks.length === BASE_TITLES && HIGH_TITLES[s.id] ? [...s.ranks, ...HIGH_TITLES[s.id]] : s.ranks,
+  }));
+  return markOldRanks({ ...data, stats });
 }

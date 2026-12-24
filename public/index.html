@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Carmin</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#120A0C" />
+    <!-- Con credenciales: si la web pide iniciar sesión, el manifiesto también. -->
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Carmin" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <style id="expo-reset">
+      html, body { height: 100%; background: #120a0c; }
+      body { overflow: hidden; margin: 0; -webkit-tap-highlight-color: transparent; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+    <script>
+      if ('serviceWorker' in navigator && location.port !== '8081')
+        addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Sin modo offline', e)));
+    </script>
+  </head>
+  <body>
+    <noscript>Carmin necesita JavaScript.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

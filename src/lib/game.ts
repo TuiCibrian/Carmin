@@ -1,4 +1,4 @@
-import type { Activity, AppData, Link, LogEntry, Moment, Points, Stat } from './model';
+import { ALL_TITLES, LINK_RANK, MAX_AFFINITY, type Activity, type AppData, type Link, type LogEntry, type Moment, type Points, type Stat } from './model.ts';
 
 /** Puntos para pasar de cada nivel al siguiente, antes de ajustar la dificultad. */
 export const COSTS = [20, 30, 50, 80, 100, 120, 140, 160, 180];
@@ -11,17 +11,14 @@ const MIN_POINTS = 20;
 const GLOW_FULL = 7 * DAY;
 const GLOW_OFF = 21 * DAY;
 
-const HIGH_TITLES: Record<string, string[]> = {
-  conocimiento: ['Lúcido', 'Visionario', 'Iluminado', 'Oráculo', 'Omnisciente'],
-  agallas: ['Intrépido', 'Heroico', 'Épico', 'Titánico', 'Legendario'],
-  destreza: ['Preciso', 'Magistral', 'Fulgurante', 'Sublime', 'Perfecto'],
-  amabilidad: ['Protector', 'Altruista', 'Inspirador', 'Angelical', 'Santo'],
-  encanto: ['Cautivador', 'Deslumbrante', 'Hipnótico', 'Icónico', 'Mítico'],
-};
 const GENERIC_HIGH = ['Virtuoso', 'Gran maestro', 'Élite', 'Leyenda', 'Mito'];
 
+/** Los diez nombres de rango: los tuyos y, donde aún no los haya, una propuesta. */
+export function allTitles(stat: Pick<Stat, 'ranks'>): string[] {
+  return [...stat.ranks, ...GENERIC_HIGH].slice(0, ALL_TITLES);
+}
 export function titleFor(stat: Stat, rank: number): string {
-  return rank <= FIRST_CAP ? stat.ranks[rank - 1] : (HIGH_TITLES[stat.id] ?? GENERIC_HIGH)[rank - FIRST_CAP - 1];
+  return allTitles(stat)[rank - 1];
 }
 
 export type Glow = 'on' | 'fading' | 'off';
@@ -166,62 +163,58 @@ export function suggestion(data: AppData, statId: string): Activity | undefined 
   return data.activities.filter((a) => a.points[statId] > 0).sort((a, b) => b.points[statId] - a.points[statId])[0];
 }
 
-/** Lo que se puede hacer juntos y cuánto une. Todo da el mismo punto de estadística. */
+/** Lo que se puede hacer juntos y cuánto brillo da. No sube el rango. */
 export const MOMENTS = [
   { id: 'charla', name: 'Charla', hint: 'Una llamada o un café', affinity: 1 },
   { id: 'plan', name: 'Plan juntos', hint: 'Quedar y pasar un rato', affinity: 2 },
   { id: 'especial', name: 'Momento especial', hint: 'Algo para recordar siempre', affinity: 3 },
 ] as const;
-/** Afinidad para pasar de cada rango al siguiente: unos seis meses viéndose cada semana. */
-const LINK_COSTS = [2, 3, 4, 5, 6, 7, 8, 9, 10];
-export const LINK_RANK = LINK_COSTS.length + 1;
-// La gente se ve menos a menudo de lo que se entrena una estadística.
-const LINK_FULL = 14 * DAY;
-const LINK_OFF = 30 * DAY;
+// El brillo se mide en días: cada punto de afinidad da una semana y no se acumula más de un mes.
+const GLOW_PER_POINT = 7 * DAY;
+const GLOW_MAX = 30 * DAY;
+const GLOW_FADE = 14 * DAY;
 
 export type LinkView = {
   link: Link;
+  /** Nivel base más los avances que has contado. */
   rank: number;
-  ratio: number;
-  remaining: number;
   glow: Glow;
+  /** Cuánto brilla, de 0 a 1. Es una referencia: no lleva a ningún rango. */
+  warmth: number;
   /** Días desde el último momento; null si aún no hay ninguno. */
   idle: number | null;
-  /** Momentos que subieron de rango, del más antiguo al más nuevo. */
+  /** Avances, del más antiguo al más nuevo. */
   ups: { rank: number; entry: LogEntry }[];
 };
 
 export function linkView(data: AppData, link: Link, now: number): LinkView {
   const moments = data.log.filter((l) => l.link === link.id).reverse().sort((a, b) => a.at - b.at);
-  let rank = 1;
-  let have = 0;
-  const ups: LinkView['ups'] = [];
-  for (const entry of moments) {
-    have += entry.affinity ?? 0;
-    while (rank < LINK_RANK && have >= LINK_COSTS[rank - 1]) {
-      have -= LINK_COSTS[rank - 1];
-      ups.push({ rank: ++rank, entry });
-    }
-  }
+  const ups = moments.filter((l) => l.up).map((entry, i) => ({ rank: Math.min(LINK_RANK, link.base + i + 1), entry }));
+  let until = link.createdAt + GLOW_PER_POINT;
+  for (const { at, affinity = 0 } of moments) until = Math.min(at + GLOW_MAX, Math.max(until, at) + affinity * GLOW_PER_POINT);
   const last = moments.at(-1)?.at;
-  const quiet = now - (last ?? link.createdAt);
-  const glow = quiet < LINK_FULL ? 'on' : quiet < LINK_OFF ? 'fading' : 'off';
-  const cost = LINK_COSTS[rank - 1];
   return {
-    link, rank, glow, ups,
-    ratio: cost ? have / cost : 1,
-    remaining: cost ? cost - have : 0,
-    idle: last === undefined ? null : Math.max(0, Math.floor(quiet / DAY)),
+    link, ups,
+    rank: Math.min(LINK_RANK, link.base + ups.length),
+    glow: now < until ? 'on' : now < until + GLOW_FADE ? 'fading' : 'off',
+    warmth: Math.min(1, Math.max(0, (until + GLOW_FADE - now) / (GLOW_MAX + GLOW_FADE))),
+    idle: last === undefined ? null : Math.max(0, Math.floor((now - last) / DAY)),
   };
 }
 
 export type LinkGain = { link: Link; affinity: number; before: number; after: number };
-/** Registra un momento con alguien: puntos para su estadística y afinidad para el Link. */
+/** Registra un momento con alguien: da brillo y, si tiene estadística, un punto. */
 export function meet(data: AppData, link: Link, moment: (typeof MOMENTS)[number], id: string, at = Date.now()): Outcome {
+  const { rank } = linkView(data, link, at);
   const item = { id, name: `${moment.name} con ${link.name}`, points: link.stat ? { [link.stat]: 1 } : {} };
-  const outcome = register(data, item, id, at, { link: link.id, affinity: moment.affinity });
-  const after = linkView({ ...data, log: [outcome.entry, ...data.log] }, link, at);
-  return { ...outcome, link: { link, affinity: moment.affinity, before: linkView(data, link, at).rank, after: after.rank } };
+  return { ...register(data, item, id, at, { link: link.id, affinity: moment.affinity }), link: { link, affinity: moment.affinity, before: rank, after: rank } };
+}
+
+/** Lo único que sube de rango a un Social Link: contar qué hizo avanzar la relación. */
+export function advance(data: AppData, link: Link, story: string, id: string, at = Date.now()): Outcome {
+  const { rank } = linkView(data, link, at);
+  const entry: LogEntry = { id, at, name: `Avance con ${link.name}`, points: {}, link: link.id, affinity: MAX_AFFINITY, memory: story.trim(), up: true };
+  return { entry, gains: [], rankUps: [], unlocked: false, link: { link, affinity: MAX_AFFINITY, before: rank, after: Math.min(LINK_RANK, rank + 1) } };
 }
 
 export type Gain = { stat: Stat; points: number };

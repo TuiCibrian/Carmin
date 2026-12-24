@@ -41,9 +41,15 @@ test('se puede llegar al 10 y ahí se queda', () => {
   const game = at(make(IDS.flatMap((id) => many(0, id, 2000)).concat(IDS.flatMap((id) => many(1, id, 2000))), FIXED), 1);
   assert.ok(game.stats.every((s) => s.rank === 10 && s.remaining === 0 && g.titleFor(s.stat, 10)));
 });
+test('los rangos nuevos llevan propuesta hasta que les pones nombre', () => {
+  assert.ok(DEFAULT_DATA.stats.every((x) => new Set(x.ranks).size === 10));
+  const s = { ...DEFAULT_DATA.stats[0], id: 'mia', ranks: [...'12345'] };
+  assert.deepEqual([g.allTitles(s).length, g.titleFor(s, 1), g.titleFor(s, 6)], [10, '1', 'Virtuoso']);
+  assert.equal(g.titleFor({ ...s, ranks: [...'abcdefghij'] }, 6), 'f');
+});
 test('añadir una estadística no vuelve a cerrar los niveles ni baja rangos', () => {
   const d = make(IDS.flatMap((id) => many(0, id, 180)), FIXED);
-  const more = at(addStat(d, 'Paciencia', T0 + DAY), 2);
+  const more = at(addStat(d, { name: 'Paciencia', color: '#FFFFFF', ranks: [...'abcdefghij'] }, T0 + DAY), 2);
   assert.equal(more.unlocked, true);
   assert.deepEqual(more.stats.map((s) => s.rank), [5, 5, 5, 5, 5, 1]);
 });

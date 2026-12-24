@@ -1,14 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as m from '../src/lib/model.ts';
+import { isTooDark, PALETTE, readColor } from '../src/lib/colors.ts';
 
 const entry = (points) => ({ id: m.newId(), at: 0, name: 'x', points });
 
 test('añadir respeta el máximo y no repite color', () => {
   let d = m.DEFAULT_DATA;
-  for (let i = 0; i < 6; i++) d = m.addStat(d, `n${i}`);
+  for (let i = 0; i < 6; i++) d = m.addStat(d, { name: `n${i}`, color: m.freeColor(d), ranks: m.GENERIC_RANKS });
   assert.equal(d.stats.length, m.MAX_STATS);
   assert.equal(new Set(d.stats.map((s) => s.color)).size, m.MAX_STATS);
+});
+test('editar cinco nombres de rango conserva los otros cinco', () => {
+  const ten = [...'abcdefghij'];
+  let d = m.editStat(m.DEFAULT_DATA, 'agallas', { name: 'Valor', color: '#ABCDEF', ranks: ten });
+  assert.deepEqual(m.parseData(JSON.stringify(d)).stats[1].ranks, ten);
+  d = m.editStat(d, 'agallas', { name: 'V', color: '#ABCDEF', ranks: [...'12345'] });
+  assert.deepEqual([d.stats[1].name, d.stats[1].ranks.join('')], ['V', '12345fghij']);
+});
+test('las de fábrica completan sus diez nombres al actualizar; las creadas siguen con cinco', () => {
+  const old = structuredClone(m.DEFAULT_DATA);
+  old.stats[0].ranks = [...'12345'];
+  old.stats.push({ id: 'mia', name: 'Mía', color: '#FFFFFF', ranks: [...'abcde'] });
+  const d = m.parseData(JSON.stringify(old));
+  assert.deepEqual([d.stats[0].ranks.slice(0, 6).join(), d.stats[0].ranks.length, d.stats[5].ranks.length], ['1,2,3,4,5,Lúcido', 10, 5]);
+});
+test('lee colores escritos a mano', () => {
+  assert.deepEqual(['#3fa9f5', '3FA9F5', ' #fa0 ', 'rojo', '#12', ''].map(readColor), ['#3FA9F5', '#3FA9F5', '#FFAA00', null, null, null]);
+  assert.equal(new Set(PALETTE).size, PALETTE.length);
+  assert.ok(PALETTE.every((c) => readColor(c) === c) && isTooDark('#101010') && !m.COLORS.some(isTooDark));
 });
 test('los datos sobreviven a guardar y cargar; los inválidos fallan', () => {
   assert.deepEqual(m.parseData(JSON.stringify(m.DEFAULT_DATA)), m.DEFAULT_DATA);
@@ -35,7 +55,7 @@ test('borrar una estadística respeta el mínimo y deja rastro para el historial
   assert.equal(d.stats.length, m.MIN_STATS);
   assert.doesNotThrow(() => m.parseData(JSON.stringify(d)));
 });
-test('una tarea de una vez se registra una sola vez y se puede deshacer', () => {
+test('una actividad de una vez se registra una sola vez y se puede deshacer', () => {
   const task = { id: 't1', name: 'Renovar el DNI', points: { agallas: 3 } };
   const start = { ...m.DEFAULT_DATA, tasks: [task], log: [entry({ agallas: 1 })] };
   const done = { id: 't1', at: 5, name: task.name, points: task.points };
@@ -52,7 +72,7 @@ test('reiniciar solo borra el progreso y se puede deshacer sin duplicar', () => 
   assert.deepEqual(m.undoReset({ ...d, log: [later] }, start).log, [later, old]);
   assert.deepEqual(m.undoReset(start, start), start);
 });
-test('lee datos anteriores: sin tareas, sin dificultad adaptable y con los nombres antiguos', () => {
+test('lee datos anteriores: sin actividades de una vez, sin dificultad adaptable y con los nombres antiguos', () => {
   const { tasks, removed, adaptiveFrom, ...old } = structuredClone(m.DEFAULT_DATA);
   old.stats[1].name = 'Agallas';
   old.stats[4].name = 'Mi encanto';

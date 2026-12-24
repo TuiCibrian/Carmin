@@ -1,5 +1,5 @@
 import Svg, { Circle, G, Line, Polygon, Text as SvgText } from 'react-native-svg';
-import type { Game } from '../lib/game';
+import { titleFor, type Game } from '../lib/game';
 import { C, DISPLAY } from './ui';
 
 const W = 360, H = 330, R = 116;
@@ -34,7 +34,7 @@ export function StarChart({ game }: { game: Game }) {
       width="100%"
       viewBox={`0 0 ${W} ${H}`}
       style={{ aspectRatio: W / H }}
-      accessibilityLabel={stats.map((s) => `${s.stat.name}, rango ${s.rank}`).join('. ')}>
+      accessibilityLabel={stats.map((s) => `${s.stat.name}, rango ${s.rank}, ${titleFor(s.stat, s.rank)}`).join('. ')}>
       {Array.from({ length: cap }, (_, k) => (
         <Polygon key={k} points={shape(() => radius(k + 1))} fill={k + 1 === cap ? C.card : 'none'} fillOpacity={0.6} stroke={k + 1 === cap ? frame : C.line} strokeWidth={k + 1 === cap ? 3 : 1} strokeLinejoin="round" />
       ))}
@@ -42,20 +42,25 @@ export function StarChart({ game }: { game: Game }) {
         const p = at(i, 1);
         return <Line key={s.stat.id} x1={W / 2} y1={H / 2} x2={p.x} y2={p.y} stroke={C.line} strokeWidth={1} />;
       })}
-      <Polygon points={shape(value)} fill={unlocked ? '#F28C00' : C.accent} stroke={frame} strokeWidth={3} strokeLinejoin="round" />
-      {stats.map(({ stat, glow }, i) => {
+      <Polygon points={shape(value)} fill={unlocked ? '#F28C00' : C.gold} stroke={frame} strokeWidth={3} strokeLinejoin="round" />
+      {stats.map(({ stat, glow, rank }, i) => {
         const p = at(i, value(i));
         const l = at(i, 1.15);
         const dx = l.x - W / 2;
         const label = stat.name.length > 13 ? `${stat.name.slice(0, 12)}…` : stat.name;
         // Los nombres laterales se centran sobre la punta para no salirse del lienzo.
-        const half = label.length * 3.9;
+        const title = titleFor(stat, rank);
+        const short = title.length > 18 ? `${title.slice(0, 17)}…` : title;
+        const half = Math.max(label.length * 3.9, short.length * 3.2);
+        // Arriba el texto se separa de la punta; abajo hay sitio de sobra.
+        const y = l.y + (l.y < H / 2 ? -8 : 4);
         const x = Math.abs(dx) < 1 ? l.x : Math.min(W - half - 2, Math.max(half + 2, l.x + Math.sign(dx) * 14));
         return (
           <G key={stat.id}>
             {glow === 'on' && <Circle cx={p.x} cy={p.y} r={11} fill={stat.color} fillOpacity={0.35} />}
-            <Circle cx={p.x} cy={p.y} r={5.5} fill={glow === 'off' ? C.bg : stat.color} stroke={stat.color} strokeWidth={2} />
-            <SvgText x={x} y={l.y + 4} fill={C.text} fontFamily={DISPLAY} fontSize={15} textAnchor="middle">{label}</SvgText>
+            <Circle cx={p.x} cy={p.y} r={5.5} fill={glow === 'off' ? C.bg : stat.color} stroke={glow === 'off' ? stat.color : C.bg} strokeWidth={2} />
+            <SvgText x={x} y={y} fill={C.text} fontFamily={DISPLAY} fontSize={15} textAnchor="middle">{label}</SvgText>
+            <SvgText x={x} y={y + 15} fill={stat.color} fontFamily={DISPLAY} fontSize={12} textAnchor="middle">{short}</SvgText>
           </G>
         );
       })}

@@ -1,6 +1,7 @@
 import 'expo-sqlite/localStorage/install';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import { BACKUP_DATE } from './backup-date';
 import { play, type Game } from './game';
 import { sweepPhotos } from './photos';
 import { DEFAULT_DATA, parseData, type AppData } from './model';
@@ -21,6 +22,12 @@ function load(): AppData {
     console.warn('No se pudieron leer los datos guardados', e);
     return DEFAULT_DATA;
   }
+}
+
+/** Copias ilegibles y fecha de la última copia: no forman parte de los datos, pero también son tuyas. */
+export function clearLeftovers(): void {
+  const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+  for (const key of keys) if (key?.startsWith(`${KEY}.backup.`) || key === BACKUP_DATE) localStorage.removeItem(key);
 }
 
 type Store = { data: AppData; game: Game; now: number; update: (fn: (d: AppData) => AppData) => void };

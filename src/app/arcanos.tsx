@@ -3,32 +3,35 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { ArcanaCard } from '../components/card-art';
 import { PhotoButton } from '../components/photo-button';
 import { Button, C, ConfirmButton, Screen, Slab, ui } from '../components/ui';
-import { newId, removeArcana, restoreDeck } from '../lib/model';
+import { arcanaClash, missingArcana, newId, removeArcana, restoreDeck } from '../lib/model';
 import { useStore } from '../lib/store';
 import { DECK, type Arcana } from '../lib/tarot';
 
 const NEW: Arcana = { id: 'new', number: '', name: '', meaning: '' };
 
 function ArcanaForm({ arcana, usedBy, onSave, onCancel, onDelete }: { arcana: Arcana; usedBy: string[]; onSave: (a: Arcana) => void; onCancel: () => void; onDelete?: () => void }) {
+  const { data } = useStore();
   const [draft, setDraft] = useState(arcana);
+  const clash = arcanaClash(data.arcana, draft);
   const original = DECK.find((o) => o.id === arcana.id);
   const edit = (patch: Partial<Arcana>) => setDraft((d) => ({ ...d, ...patch }));
   const field = (key: 'name' | 'number' | 'meaning', label: string, maxLength: number) => (
     <TextInput style={ui.input} placeholder={label} accessibilityLabel={label} placeholderTextColor={C.dim} maxLength={maxLength} value={draft[key]} onChangeText={(text) => edit({ [key]: text })} />
   );
   return (
-    <Slab edge={C.accent} style={ui.card}>
+    <Slab tall edge={C.accent} style={ui.card}>
       <View style={{ alignItems: 'center' }}><ArcanaCard arcana={draft} width={170} /></View>
       {field('name', 'Nombre del arcano', 40)}
       {field('number', 'Número o símbolo', 6)}
       {field('meaning', 'Qué significa para ti', 80)}
       <PhotoButton photo={draft.photo} aspect={[7, 12]} clearLabel={original ? 'Usar la original' : 'Quitar foto'} onChange={(photo) => edit({ photo })} />
+      {clash && <Text accessibilityLiveRegion="polite" style={ui.text}>{clash.field === 'name' ? `Ya hay un arcano llamado «${clash.other.name}».` : `El número ${clash.other.number} ya es de «${clash.other.name}».`} Elige otro.</Text>}
       <View style={ui.row}>
-        <Button label="Guardar" disabled={!draft.name.trim()} onPress={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim() })} />
+        <Button label="Guardar" disabled={!draft.name.trim() || !!clash} onPress={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim() })} />
         <Button quiet label="Cancelar" onPress={onCancel} />
       </View>
       {original && <Button quiet label="Volver al texto original" onPress={() => edit({ number: original.number, name: original.name, meaning: original.meaning })} />}
-      {usedBy.length > 0 ? <Text style={ui.dim}>Es el arcano de {usedBy.join(', ')}. Para borrarlo, cámbialo antes en su Link.</Text> : onDelete && <ConfirmButton label="Borrar arcano" onConfirm={onDelete} />}
+      {usedBy.length > 0 ? <Text style={ui.dim}>Es el arcano de {usedBy.join(', ')}. Para borrarlo, cámbialo antes en su Social Link.</Text> : onDelete && <ConfirmButton label="Borrar arcano" onConfirm={onDelete} />}
     </Slab>
   );
 }
@@ -36,7 +39,7 @@ function ArcanaForm({ arcana, usedBy, onSave, onCancel, onDelete }: { arcana: Ar
 export default function Arcanos() {
   const { data, update } = useStore();
   const [open, setOpen] = useState<string | null>(null);
-  const missing = DECK.filter((o) => !data.arcana.some((a) => a.id === o.id)).length;
+  const missing = missingArcana(data).length;
   const editing = open === NEW.id ? NEW : data.arcana.find((a) => a.id === open);
   const save = (a: Arcana) => {
     update((d) => ({ ...d, arcana: a.id === NEW.id ? [...d.arcana, { ...a, id: newId() }] : d.arcana.map((x) => (x.id === a.id ? a : x)) }));

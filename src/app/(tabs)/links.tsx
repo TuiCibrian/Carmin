@@ -4,15 +4,18 @@ import { Pressable, Text, View } from 'react-native';
 import { ArcanaCard, Portrait } from '../../components/card-art';
 import { LinkForm } from '../../components/link-form';
 import { Button, C, DISPLAY, Screen, Slab, ui } from '../../components/ui';
-import { LINK_RANK, linkView } from '../../lib/game';
-import { newId } from '../../lib/model';
+import { linkView, type Glow } from '../../lib/game';
+import { LINK_RANK, newId } from '../../lib/model';
 import { useStore } from '../../lib/store';
+
+/** Una referencia de cómo va la relación, sin cifras: el rango no depende de esto. */
+const LINK_GLOW: Record<Glow, string> = { on: '✦ Brilla', fading: '✧ Se está apagando', off: 'Apagado: hace tiempo sin un momento juntos' };
 
 export default function Links() {
   const { data, now, update } = useStore();
   const [creating, setCreating] = useState(false);
   return (
-    <Screen title="Links">
+    <Screen title="Social Links">
       {creating ? (
         <LinkForm
           onCancel={() => setCreating(false)}
@@ -23,15 +26,15 @@ export default function Links() {
         />
       ) : (
         <View style={ui.row}>
-          <Button label="Nuevo Link" onPress={() => setCreating(true)} />
+          <Button label="Nuevo Social Link" onPress={() => setCreating(true)} />
           <Button quiet label="Arcanos" onPress={() => router.push('/arcanos')} />
         </View>
       )}
       {data.links.length === 0 && !creating && (
-        <Text style={ui.text}>Un Link es alguien que te importa: un amigo, tu familia, un grupo. Sube de rango con los momentos que comparten.</Text>
+        <Text style={ui.text}>Un Social Link es alguien que te importa: un amigo, tu familia, un grupo. Los momentos juntos hacen que brille; sube de rango cuando cuentas algo que hizo avanzar la relación.</Text>
       )}
       {data.links.map((link) => {
-        const { rank, ratio, remaining, glow } = linkView(data, link, now);
+        const { rank, warmth, glow } = linkView(data, link, now);
         const arcana = data.arcana.find((a) => a.id === link.arcana)!;
         const color = rank === LINK_RANK ? C.gold : data.stats.find((s) => s.id === link.stat)?.color ?? C.text;
         return (
@@ -46,8 +49,8 @@ export default function Links() {
                   <Text style={ui.name}>{link.name}</Text>
                   <Text style={ui.dim}>{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Text>
                   <Text style={{ color, fontFamily: DISPLAY, fontSize: 26, lineHeight: 40 }}>Rango {rank}</Text>
-                  <View style={[ui.skewMore, { height: 8, backgroundColor: C.bg }]}><View style={{ height: 8, width: `${ratio * 100}%`, backgroundColor: color }} /></View>
-                  <Text style={ui.dim}>{glow === 'off' ? 'Hace tiempo sin un momento juntos' : remaining ? `Faltan ${remaining} de afinidad` : 'Vínculo completo'}</Text>
+                  <View style={[ui.skewMore, { height: 8, backgroundColor: C.bg }]}><View style={{ height: 8, width: `${warmth * 100}%`, backgroundColor: color }} /></View>
+                  <Text style={ui.dim}>{LINK_GLOW[glow]}{rank === LINK_RANK ? ' · Vínculo completo' : ''}</Text>
                 </View>
               </Slab>
             )}

@@ -64,13 +64,13 @@ export default function Registrar() {
           </Text>
         </Slab>
       )}
-      <Text style={ui.heading}>Tareas de una vez</Text>
+      <Text style={ui.heading}>Actividades de una vez</Text>
       <Text style={ui.dim}>Dan sus puntos al completarlas y desaparecen de la lista.</Text>
       {form === NEW ? (
         <TaskForm stats={data.stats} onSave={(name, points) => saveTask(null, name, points)} onCancel={() => setForm(null)} />
       ) : (
         <View style={ui.row}>
-          <Button label="Nueva tarea" onPress={() => setForm(NEW)} />
+          <Button label="Nueva actividad de una vez" onPress={() => setForm(NEW)} />
         </View>
       )}
       {data.tasks.map((t) =>

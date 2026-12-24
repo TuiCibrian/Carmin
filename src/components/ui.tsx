@@ -8,10 +8,10 @@ export const C = { bg: '#120A0C', card: '#241418', line: '#5A303A', text: '#FFF6
 export const DISPLAY = 'Anton';
 
 /** Panel inclinado: el fondo se tuerce, el contenido queda recto. */
-export function Slab({ children, color = C.card, edge, style, pressed }: { children: ReactNode; color?: string; edge?: string; style?: StyleProp<ViewStyle>; pressed?: boolean }) {
+export function Slab({ children, color = C.card, edge, style, pressed, tall }: { children: ReactNode; color?: string; edge?: string; /** Formularios largos: casi recto, para que el borde no pise el texto. */ tall?: boolean; style?: StyleProp<ViewStyle>; pressed?: boolean }) {
   return (
     <View style={[{ marginHorizontal: 4 }, style]}>
-      <View style={[StyleSheet.absoluteFill, ui.skew, { backgroundColor: pressed ? C.accent : color, borderLeftWidth: edge ? 7 : 0, borderLeftColor: edge }]} />
+      <View style={[StyleSheet.absoluteFill, tall ? ui.skewLess : ui.skew, { backgroundColor: pressed ? C.accent : color, borderLeftWidth: edge ? 7 : 0, borderLeftColor: edge }]} />
       {children}
     </View>
   );
@@ -77,6 +77,7 @@ export function ConfirmButton({ label, confirm = 'Sí, borrar', onConfirm }: { l
 export const ui = StyleSheet.create({
   screen: { padding: 20, paddingBottom: 40, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
   skew: { transform: [{ skewX: '-4deg' }] },
+  skewLess: { transform: [{ skewX: '-0.8deg' }] },
   skewMore: { transform: [{ skewX: '-12deg' }] },
   banner: { alignSelf: 'flex-start', paddingHorizontal: 22, paddingVertical: 4, marginLeft: 6, marginBottom: 12, transform: [{ rotate: '-3deg' }] },
   bannerFace: { ...StyleSheet.absoluteFill, backgroundColor: C.accent, transform: [{ skewX: '-14deg' }] },

@@ -5,35 +5,51 @@ import * as g from '../src/lib/game.ts';
 
 const DAY = 86_400_000;
 const T0 = new Date(2026, 0, 5, 12).getTime();
-const ana = { id: 'ana', name: 'Ana', arcana: 'rw3', stat: 'amabilidad', createdAt: T0 };
+const ana = { id: 'ana', name: 'Ana', arcana: 'rw3', base: 1, stat: 'amabilidad', createdAt: T0 };
 const base = { ...m.DEFAULT_DATA, links: [ana] };
 const [charla, plan, especial] = g.MOMENTS;
 let n = 0;
 const meet = (d, moment, day) => m.addMoment(d, g.meet(d, ana, moment, `m${n++}`, T0 + day * DAY).entry);
 const view = (d, day) => g.linkView(d, ana, T0 + day * DAY);
 
-test('un momento da afinidad y un punto; el rango guarda el recuerdo', () => {
+const tell = (d, story, day, link = ana) => m.addMoment(d, g.advance(d, link, story, `m${n++}`, T0 + day * DAY).entry);
+test('los puntos nunca suben el rango; contar un avance sí', () => {
   const o = g.meet(base, ana, plan, 'a', T0);
-  assert.deepEqual([o.link.before, o.link.after, o.entry.points], [1, 2, { amabilidad: 1 }]);
-  const d = m.setMemory(m.addMoment(base, o.entry), 'a', ' Fuimos al mar ');
-  assert.deepEqual(view(d, 0).ups.map((u) => [u.rank, u.entry.memory]), [[2, 'Fuimos al mar']]);
+  assert.deepEqual([o.link.before, o.link.after, o.entry.points], [1, 1, { amabilidad: 1 }]);
+  let d = base;
+  for (let i = 0; i < 200; i++) d = meet(d, especial, i);
+  assert.equal(view(d, 200).rank, 1);
+  const up = g.advance(d, ana, ' Me contó un secreto ', 'u', T0);
+  assert.deepEqual([up.link.after, up.entry.memory, up.entry.points], [2, 'Me contó un secreto', {}]);
+  assert.deepEqual(view(tell(base, 'x', 0), 0).ups.map((u) => [u.rank, u.entry.memory]), [[2, 'x']]);
+});
+test('se puede avanzar sin puntos y el mismo día de un momento', () => {
+  const d = tell(meet(base, charla, 0), 'x', 0.1);
+  assert.deepEqual([view(d, 0.1).rank, d.log.length, m.metToday(d, 'ana', T0)], [2, 2, true]);
+  assert.equal(m.metToday(tell(base, 'x', 0), 'ana', T0), false);
 });
 test('cada persona cuenta una vez al día', () => {
   const one = meet(base, charla, 0);
   assert.equal(meet(one, especial, 0.2), one);
   assert.equal(meet(one, charla, 1).log.length, 2);
 });
-test('viéndose cada semana, el rango 10 llega en unos seis meses y no pasa de ahí', () => {
-  let d = base; let week = 0;
-  while (view(d, week * 7).rank < 10) d = meet(d, plan, week++ * 7);
-  assert.equal(week, 27);
-  const last = view(meet(d, especial, week * 7), week * 7);
-  assert.deepEqual([last.rank, last.ratio, last.remaining, last.ups.length], [10, 1, 0, 9]);
+test('el nivel base se suma y nunca se pasa del 10', () => {
+  const eva = { ...ana, id: 'eva', base: 8 };
+  let d = { ...base, links: [eva] };
+  assert.equal(g.linkView(d, eva, T0).rank, 8);
+  for (let i = 0; i < 4; i++) d = tell(d, `h${i}`, i, eva);
+  assert.equal(g.linkView(d, eva, T0).rank, 10);
+  assert.equal(g.linkView(m.resetProgress(d), eva, T0).rank, 8);
 });
-test('el brillo se apaga despacio y el rango no baja', () => {
-  const d = meet(base, plan, 0);
-  assert.deepEqual([0, 13, 14, 29, 30, 400].map((x) => view(d, x).glow), ['on', 'on', 'fading', 'fading', 'off', 'off']);
-  assert.equal(view(d, 400).rank, 2);
+test('el brillo depende de los puntos recientes, se apaga despacio y el rango no baja', () => {
+  const glow = (d) => [0, 13, 15, 27, 29, 43, 50].map((x) => view(d, x).glow[1]).join('');
+  assert.equal(glow(base), 'naaffff');
+  assert.ok(view(meet(base, especial, 0), 25).warmth > view(meet(base, charla, 0), 25).warmth);
+  const d = tell(base, 'x', 0);
+  assert.deepEqual([view(d, 27).glow, view(d, 29).glow, view(d, 43).glow, view(d, 400).rank], ['on', 'fading', 'off', 2]);
+  let many = base;
+  for (let i = 0; i < 20; i++) many = meet(many, especial, i);
+  assert.deepEqual([view(many, 48).glow, view(many, 64).glow], ['on', 'off']);
 });
 test('borrar a alguien quita sus recuerdos y conserva los puntos, también al deshacer un reinicio', () => {
   const d = m.setMemory(meet(base, plan, 0), `m${n - 1}`, 'zanahoria');
@@ -56,6 +72,35 @@ test('la baraja: no se borra un arcano en uso y recuperar respeta lo editado', (
   assert.equal(d.arcana.length, 23);
   assert.deepEqual([d.arcana[0].name, d.arcana[5].id, d.arcana[22]], ['El Viajero', 'rw5', own]);
 });
+test('un arcano no repite nombre ni número, aunque se escriban distinto', () => {
+  const make = (name, number, id = 'new') => ({ id, name, number, meaning: '' });
+  const clash = (a) => m.arcanaClash(m.DEFAULT_DATA.arcana, a)?.field ?? null;
+  for (const [a, want] of [[make(' el  LOCO ', '99'), 'name'], [make('La Sacerdótisa', ''), 'name'], [make('Gato', 'XIII'), 'number'], [make('Gato', '13'), 'number'], [make('Gato', '0'), 'number'], [make('Gato', '22'), null], [make('Gato', ''), null], [make('Gato', '★'), null], [make('El Loco', '0', 'rw0'), null]])
+    assert.equal(clash(a), want, a.name + a.number);
+  const own = { ...m.DEFAULT_DATA, arcana: [...m.DEFAULT_DATA.arcana, make('Uno', '', 'x')] };
+  assert.equal(m.arcanaClash(own.arcana, make('Dos', '')), null);
+});
+test('recuperar originales no crea repetidos', () => {
+  let d = m.removeArcana(m.removeArcana(m.DEFAULT_DATA, 'rw15'), 'rw0');
+  d = m.restoreDeck({ ...d, arcana: [...d.arcana, { id: 'x', number: '15', name: 'Gato', meaning: '' }] });
+  assert.deepEqual([d.arcana.some((a) => a.id === 'rw15'), d.arcana[0].id, d.arcana.length], [false, 'rw0', 22]);
+});
+test('un arcano con dueño no está libre para otra persona', () => {
+  assert.ok(!m.freeArcana(base).some((a) => a.id === 'rw3'));
+  assert.ok(m.freeArcana(base, 'ana').some((a) => a.id === 'rw3'));
+  const twins = { ...base, links: [ana, { ...ana, id: 'leo' }] };
+  assert.ok(m.freeArcana(twins, 'leo').some((a) => a.id === 'rw3'));
+  assert.ok(!m.freeArcana(twins).some((a) => a.id === 'rw3'));
+});
+test('los rangos ganados en la 1.4 se conservan con sus recuerdos', () => {
+  const { base: _b, ...old } = ana;
+  const log = Array.from({ length: 27 }, (_, i) => ({ id: `o${i}`, at: T0 + i * 7 * DAY, name: 'Plan', points: {}, link: 'ana', affinity: 2, ...(i === 0 && { memory: 'mar' }) })).reverse();
+  const open = (list) => { const d = m.parseData(JSON.stringify({ ...base, links: [old], log: list })); return [d, g.linkView(d, d.links[0], T0)]; };
+  const [d, v] = open(log);
+  assert.deepEqual([v.rank, v.ups.length, v.ups[0].entry.memory, d.links[0].base], [10, 9, 'mar', 1]);
+  assert.equal(open(log.slice(-3))[1].rank, 3);
+  assert.deepEqual(m.parseData(JSON.stringify(d)), d);
+});
 test('los datos de la 1.3 se abren con la baraja completa y sin Links', () => {
   const { links, arcana, ...old } = structuredClone(m.DEFAULT_DATA);
   const d = m.parseData(JSON.stringify(old));
@@ -67,6 +112,6 @@ test('la copia lleva las fotos aparte y rechaza lo que no lo es', () => {
   assert.deepEqual(m.photoIds(d), ['p1']);
   assert.deepEqual(m.parseBackup(JSON.stringify({ ...d, photos })), { data: JSON.parse(JSON.stringify(d)), photos });
   assert.deepEqual(m.parseBackup(JSON.stringify(base)).photos, {});
-  for (const bad of [{ ...d, photos: { p1: 'https://x.com/a.jpg' } }, { ...d, photos: [] }, { ...d, links: [{ ...ana, arcana: 'nada' }] }, { ...d, links: [ana, ana] }, { ...d, arcana: [] }, { ...d, log: [{ ...d.log[0], affinity: 99 }] }])
+  for (const bad of [{ ...d, photos: { p1: 'https://x.com/a.jpg' } }, { ...d, photos: [] }, { ...d, links: [{ ...ana, arcana: 'nada' }] }, { ...d, links: [ana, ana] }, { ...d, arcana: [] }, { ...d, links: [{ ...ana, base: 11 }] }, { ...d, log: [{ ...d.log[0], up: 1 }] }, { ...d, log: [{ ...d.log[0], affinity: 99 }] }])
     assert.throws(() => m.parseBackup(JSON.stringify(bad)));
 });

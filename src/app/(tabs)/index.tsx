@@ -1,7 +1,10 @@
+import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { StarChart } from '../../components/star-chart';
-import { C, DISPLAY, Screen, Slab, ui } from '../../components/ui';
+import { Button, C, DISPLAY, Screen, Slab, ui } from '../../components/ui';
+import { WebNotices } from '../../components/web-app';
 import { titleFor, type Glow, type StatView } from '../../lib/game';
+import { BASE_TITLES } from '../../lib/model';
 import { useStore } from '../../lib/store';
 
 const GLOW: Record<Glow, string> = { on: '✦ Brilla', fading: '✧ Se está apagando', off: 'Apagada: una actividad la reenciende' };
@@ -18,7 +21,15 @@ export default function Perfil() {
   const maxed = stats.filter((s) => s.rank === cap).length;
   return (
     <Screen title="Perfil">
+      <WebNotices />
       <StarChart game={game} />
+      {unlocked && stats.some((s) => s.stat.ranks.length === BASE_TITLES) && (
+        <Slab edge={C.gold} style={ui.card}>
+          <Text style={ui.name}>Tienes rangos por nombrar</Text>
+          <Text style={ui.text}>Se han abierto los niveles 6 a 10. Decide cómo se llaman en las estadísticas que creaste y reordena los que ya tenían.</Text>
+          <View style={ui.row}><Button label="Nombrar rangos" onPress={() => router.push('/rangos')} /></View>
+        </Slab>
+      )}
       {weekly?.ready && (
         <Text style={ui.text}>
           Stat de la semana: <Text style={{ color: weekly.stat.color }}>{weekly.stat.name}</Text>
@@ -42,9 +53,9 @@ export default function Perfil() {
               {rank}
             </Text>
             <View style={{ flex: 1, gap: 4 }}>
-              <View style={ui.between}>
+              <View>
                 <Text style={ui.name}>{s.name}</Text>
-                <Text style={ui.text}>{titleFor(s, rank)}</Text>
+                <Text style={[ui.text, { color: s.color }]}>{titleFor(s, rank)}</Text>
               </View>
               <View style={[ui.skewMore, { height: 10, backgroundColor: C.bg }]}>
                 <View style={{ height: 10, width: `${ratio * 100}%`, backgroundColor: s.color }} />

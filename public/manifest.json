@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Carmin",
+  "short_name": "Carmin",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#120A0C",
+  "background_color": "#120A0C",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

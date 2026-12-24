@@ -3,9 +3,13 @@ import { Text, TextInput, View } from 'react-native';
 import { BackupPanel } from '../../components/backup-panel';
 import { PointsPicker } from '../../components/points-form';
 import { ResetPanel } from '../../components/reset-panel';
+import { StatForm } from '../../components/stat-form';
 import { Button, C, ConfirmButton, Screen, Slab, ui } from '../../components/ui';
-import { addStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, removeStat, type Activity, type Stat } from '../../lib/model';
+import { WebUpdates } from '../../components/web-app';
+import { addStat, editStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, removeStat, type Activity } from '../../lib/model';
 import { useStore } from '../../lib/store';
+
+const NEW = 'new';
 
 /** Guarda al salir del campo; si queda vacío, recupera el nombre anterior. */
 function NameInput({ value, label, onSave }: { value: string; label: string; onSave: (name: string) => void }) {
@@ -25,17 +29,17 @@ function NameInput({ value, label, onSave }: { value: string; label: string; onS
   );
 }
 
-function NewItem({ label, onAdd, disabled }: { label: string; onAdd: (name: string) => void; disabled?: boolean }) {
+function NewItem({ label, onAdd }: { label: string; onAdd: (name: string) => void }) {
   const [text, setText] = useState('');
   const add = () => {
-    if (!text.trim() || disabled) return;
+    if (!text.trim()) return;
     onAdd(text.trim());
     setText('');
   };
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <TextInput style={ui.input} placeholder={label} accessibilityLabel={label} placeholderTextColor={C.dim} value={text} onChangeText={setText} onSubmitEditing={add} />
-      <Button label="Añadir" onPress={add} disabled={disabled || !text.trim()} />
+      <Button label="Añadir" onPress={add} disabled={!text.trim()} />
     </View>
   );
 }
@@ -43,9 +47,8 @@ function NewItem({ label, onAdd, disabled }: { label: string; onAdd: (name: stri
 export default function Editar() {
   const { data, update } = useStore();
   const [open, setOpen] = useState<string | null>(null);
+  const [statForm, setStatForm] = useState<string | null>(null);
 
-  const patchStat = (id: string, patch: Partial<Stat>) =>
-    update((d) => ({ ...d, stats: d.stats.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
   const patchActivity = (id: string, patch: (a: Activity) => Partial<Activity>) =>
     update((d) => ({ ...d, activities: d.activities.map((a) => (a.id === id ? { ...a, ...patch(a) } : a)) }));
   const step = (id: string, statId: string, by: number) =>
@@ -56,16 +59,28 @@ export default function Editar() {
   return (
     <Screen title="Editar">
       <Text style={ui.heading}>Estadísticas</Text>
-      <Text style={ui.dim}>Entre {MIN_STATS} y {MAX_STATS}. Al borrar una se pierden también sus puntos.</Text>
-      {data.stats.map((s) => (
-        <Slab key={s.id} edge={s.color} style={ui.card}>
-          <NameInput value={s.name} label={`Nombre de ${s.name}`} onSave={(name) => patchStat(s.id, { name })} />
-          {data.stats.length > MIN_STATS && (
-            <ConfirmButton label="Borrar" onConfirm={() => update((d) => removeStat(d, s.id))} />
-          )}
-        </Slab>
-      ))}
-      <NewItem label="Nueva estadística" disabled={data.stats.length >= MAX_STATS} onAdd={(name) => update((d) => addStat(d, name))} />
+      <Text style={ui.dim}>Entre {MIN_STATS} y {MAX_STATS}. Cambia su nombre, su color y cómo se llaman sus rangos.</Text>
+      {data.stats.map((s) =>
+        statForm === s.id ? (
+          <StatForm
+            key={s.id}
+            stat={s}
+            onSave={(draft) => { update((d) => editStat(d, s.id, draft)); setStatForm(null); }}
+            onCancel={() => setStatForm(null)}
+            onDelete={data.stats.length > MIN_STATS ? () => { update((d) => removeStat(d, s.id)); setStatForm(null); } : undefined}
+          />
+        ) : (
+          <Slab key={s.id} edge={s.color} style={[ui.card, ui.between]}>
+            <Text style={ui.name}>{s.name}</Text>
+            <Button quiet label="Editar" accessibilityLabel={`Editar ${s.name}`} onPress={() => setStatForm(s.id)} />
+          </Slab>
+        ),
+      )}
+      {statForm === NEW ? (
+        <StatForm onSave={(draft) => { update((d) => addStat(d, draft)); setStatForm(null); }} onCancel={() => setStatForm(null)} />
+      ) : (
+        data.stats.length < MAX_STATS && <View style={ui.row}><Button label="Nueva estadística" onPress={() => setStatForm(NEW)} /></View>
+      )}
 
       <Text style={ui.heading}>Actividades</Text>
       <NewItem
@@ -92,12 +107,13 @@ export default function Editar() {
         ) : (
           <Slab key={a.id} style={[ui.card, ui.between]}>
             <Text style={ui.text}>{a.name}</Text>
-            <Button quiet label="Editar" onPress={() => setOpen(a.id)} />
+            <Button quiet label="Editar" accessibilityLabel={`Editar ${a.name}`} onPress={() => setOpen(a.id)} />
           </Slab>
         ),
       )}
 
       <BackupPanel />
+      <WebUpdates />
       <ResetPanel />
     </Screen>
   );

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Carmin",
     "slug": "carmin",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.geodev.carmin",
-      "versionCode": 6
+      "versionCode": 7
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -29,7 +29,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Carmin usa las fotos que elijas para tus Links y arcanos.",
+          "photosPermission": "Carmin usa las fotos que elijas para tus Social Links y arcanos.",
           "cameraPermission": false,
           "microphonePermission": false
         }

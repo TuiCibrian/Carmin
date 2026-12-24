@@ -20,7 +20,7 @@ export function PointsPicker({ stats, points, onStep }: { stats: Stat[]; points:
   });
 }
 
-/** Crea o edita una tarea de una vez. Nada se guarda hasta pulsar el botón. */
+/** Crea o edita una actividad de una vez. Nada se guarda hasta pulsar el botón. */
 export function TaskForm({ stats, task, onSave, onCancel, onDelete }: {
   stats: Stat[];
   task?: Task;
@@ -32,8 +32,8 @@ export function TaskForm({ stats, task, onSave, onCancel, onDelete }: {
   const [points, setPoints] = useState<Points>(task?.points ?? {});
   const ready = !!name.trim() && stats.some((s) => points[s.id] > 0);
   return (
-    <Slab edge={C.accent} style={ui.card}>
-      <TextInput style={ui.input} placeholder="¿Qué tienes que hacer?" accessibilityLabel="Nombre de la tarea" placeholderTextColor={C.dim} value={name} onChangeText={setName} />
+    <Slab tall edge={C.accent} style={ui.card}>
+      <TextInput style={ui.input} placeholder="¿Qué tienes que hacer?" accessibilityLabel="Nombre de la actividad" placeholderTextColor={C.dim} value={name} onChangeText={setName} />
       <PointsPicker
         stats={stats}
         points={points}
@@ -41,10 +41,10 @@ export function TaskForm({ stats, task, onSave, onCancel, onDelete }: {
       />
       {!ready && <Text style={ui.dim}>Ponle nombre y al menos un punto.</Text>}
       <View style={ui.row}>
-        <Button label={task ? 'Guardar' : 'Crear tarea'} disabled={!ready} onPress={() => onSave(name.trim(), points)} />
+        <Button label={task ? 'Guardar' : 'Crear actividad'} disabled={!ready} onPress={() => onSave(name.trim(), points)} />
         <Button quiet label="Cancelar" onPress={onCancel} />
       </View>
-      {onDelete && <ConfirmButton label="Borrar tarea" onConfirm={onDelete} />}
+      {onDelete && <ConfirmButton label="Borrar actividad" onConfirm={onDelete} />}
     </Slab>
   );
 }

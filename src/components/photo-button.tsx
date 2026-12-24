@@ -23,7 +23,7 @@ export function PhotoButton({ photo, aspect, clearLabel = 'Quitar foto', onChang
         <Button quiet label={photo ? 'Cambiar foto' : 'Elegir foto'} disabled={state === 'busy'} onPress={pick} />
         {photo && <Button quiet label={clearLabel} onPress={() => onChange(undefined)} />}
       </View>
-      {state === 'failed' && <Text accessibilityLiveRegion="polite" style={ui.text}>No se pudo guardar esa foto. Prueba con otra.</Text>}
+      {state === 'failed' && <Text accessibilityLiveRegion="polite" style={ui.text}>No se pudo guardar esa foto. Prueba con otra o quita alguna que ya no uses.</Text>}
     </>
   );
 }
