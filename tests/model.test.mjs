@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as m from '../src/lib/model.ts';
+import { fitLines } from '../src/lib/fit.ts';
 import { isTooDark, PALETTE, readColor } from '../src/lib/colors.ts';
 
 const entry = (points) => ({ id: m.newId(), at: 0, name: 'x', points });
@@ -24,6 +25,14 @@ test('las de fábrica completan sus diez nombres al actualizar; las creadas sigu
   old.stats.push({ id: 'mia', name: 'Mía', color: '#FFFFFF', ranks: [...'abcde'] });
   const d = m.parseData(JSON.stringify(old));
   assert.deepEqual([d.stats[0].ranks.slice(0, 6).join(), d.stats[0].ranks.length, d.stats[5].ranks.length], ['1,2,3,4,5,Lúcido', 10, 5]);
+});
+test('los nombres largos se encogen o se parten antes de recortarse', () => {
+  assert.deepEqual(fitLines('Valor', 80, 15, 10), { lines: ['Valor'], size: 15 });
+  assert.deepEqual(fitLines('Autodisciplina', 80, 15, 10).lines, ['Autodisciplina']);
+  assert.deepEqual(fitLines('Inteligencia emocional', 80, 15, 10).lines, ['Inteligencia', 'emocional']);
+  assert.deepEqual(fitLines('Autoconocimiento', 60, 15, 10).lines, ['Autocono-', 'cimiento']);
+  const cut = fitLines('W'.repeat(40), 80, 15, 10);
+  assert.ok(cut.lines[0].endsWith('…') && cut.size === 10);
 });
 test('lee colores escritos a mano', () => {
   assert.deepEqual(['#3fa9f5', '3FA9F5', ' #fa0 ', 'rojo', '#12', ''].map(readColor), ['#3FA9F5', '#3FA9F5', '#FFAA00', null, null, null]);

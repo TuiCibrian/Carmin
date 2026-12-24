@@ -1,10 +1,33 @@
 import Svg, { Circle, G, Line, Polygon, Text as SvgText } from 'react-native-svg';
+import { fitLines } from '../lib/fit';
 import { titleFor, type Game } from '../lib/game';
 import { C, DISPLAY } from './ui';
 
-const W = 360, H = 330, R = 116;
+const W = 400, H = 340, R = 116;
 const NOTCH = 0.52; // profundidad del hueco entre puntas
 const MIN = 0.32; // en el rango 1 la figura ya se reconoce
+
+type LabelLine = { line: string; x: number; y: number; size: number; color: string; anchor: 'start' | 'middle' | 'end' };
+
+/** Coloca el nombre y el rango junto a una punta, sin pisarla ni salirse del lienzo. */
+function label(tip: { x: number; y: number }, name: string, title: string, color: string): LabelLine[] {
+  const dx = tip.x - W / 2;
+  const dy = tip.y - H / 2;
+  const lateral = Math.abs(dy) < R * 0.6;
+  // A los lados el texto va por fuera de la punta; arriba y abajo, centrado sobre ella.
+  const x = lateral ? tip.x + Math.sign(dx) * 8 : Math.abs(dx) < 1 ? tip.x : tip.x + Math.sign(dx) * 14;
+  const room = lateral ? W / 2 - Math.abs(dx) - 10 : Math.min(130, 2 * (W / 2 - Math.abs(x - W / 2)) - 4);
+  const anchor = !lateral ? 'middle' : dx < 0 ? 'end' : 'start';
+  const top = fitLines(name, room, 15, 10);
+  const low = fitLines(title, room, 12, 9);
+  const lines = [...top.lines.map((line) => ({ line, size: top.size, color: C.text as string })), ...low.lines.map((line) => ({ line, size: low.size, color }))];
+  const height = lines.reduce((sum, l) => sum + l.size * 1.22, 0);
+  let y = lateral ? tip.y - height / 2 : dy < 0 ? tip.y - 7 - height : tip.y + 5;
+  return lines.map((l) => {
+    y += l.size * 1.22;
+    return { ...l, x, y: y - l.size * 0.22, anchor };
+  });
+}
 
 /** Una estrella con una punta por estadística. Con los diez niveles abiertos se convierte en un sol. */
 export function StarChart({ game }: { game: Game }) {
@@ -45,22 +68,14 @@ export function StarChart({ game }: { game: Game }) {
       <Polygon points={shape(value)} fill={unlocked ? '#F28C00' : C.gold} stroke={frame} strokeWidth={3} strokeLinejoin="round" />
       {stats.map(({ stat, glow, rank }, i) => {
         const p = at(i, value(i));
-        const l = at(i, 1.15);
-        const dx = l.x - W / 2;
-        const label = stat.name.length > 13 ? `${stat.name.slice(0, 12)}…` : stat.name;
-        // Los nombres laterales se centran sobre la punta para no salirse del lienzo.
-        const title = titleFor(stat, rank);
-        const short = title.length > 18 ? `${title.slice(0, 17)}…` : title;
-        const half = Math.max(label.length * 3.9, short.length * 3.2);
-        // Arriba el texto se separa de la punta; abajo hay sitio de sobra.
-        const y = l.y + (l.y < H / 2 ? -8 : 4);
-        const x = Math.abs(dx) < 1 ? l.x : Math.min(W - half - 2, Math.max(half + 2, l.x + Math.sign(dx) * 14));
+        const text = label(at(i, 1), stat.name, titleFor(stat, rank), stat.color);
         return (
           <G key={stat.id}>
             {glow === 'on' && <Circle cx={p.x} cy={p.y} r={11} fill={stat.color} fillOpacity={0.35} />}
             <Circle cx={p.x} cy={p.y} r={5.5} fill={glow === 'off' ? C.bg : stat.color} stroke={glow === 'off' ? stat.color : C.bg} strokeWidth={2} />
-            <SvgText x={x} y={y} fill={C.text} fontFamily={DISPLAY} fontSize={15} textAnchor="middle">{label}</SvgText>
-            <SvgText x={x} y={y + 15} fill={stat.color} fontFamily={DISPLAY} fontSize={12} textAnchor="middle">{short}</SvgText>
+            {text.map((t) => (
+              <SvgText key={t.y} x={t.x} y={t.y} fill={t.color} fontFamily={DISPLAY} fontSize={t.size} textAnchor={t.anchor}>{t.line}</SvgText>
+            ))}
           </G>
         );
       })}

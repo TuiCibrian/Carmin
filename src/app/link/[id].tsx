@@ -112,7 +112,7 @@ export default function LinkScreen() {
           {({ pressed }) => (
             <Slab pressed={pressed} edge={color} style={[ui.card, ui.between]}>
               <View style={{ flexShrink: 1 }}><Text style={ui.name}>{m.name}</Text><Text style={ui.dim}>{m.hint}</Text></View>
-              <Text style={[ui.name, { color, flexShrink: 0 }]}>{'♥'.repeat(m.affinity)}</Text>
+              <Text accessibilityLabel={m.affinity === 1 ? '1 estrella' : `${m.affinity} estrellas`} style={[ui.name, { color: C.gold, flexShrink: 0 }]}>{'★'.repeat(m.affinity)}</Text>
             </Slab>
           )}
         </Pressable>
