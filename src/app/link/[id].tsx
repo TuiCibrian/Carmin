@@ -48,7 +48,7 @@ export default function LinkScreen() {
   if (!link) return <Screen back title="Social Link">{turning.view ?? <Txt>Este Social Link ya no existe.</Txt>}</Screen>;
 
   const view = linkView(data, link, now);
-  const { rank, warmth } = view;
+  const { rank } = view;
   const story = storyOf(data, link.id);
   const meaning = sideMeaning(data, { arcana: link.arcana }, link.reversed);
   const arcana = data.arcana.find((a) => a.id === link.arcana)!;
@@ -87,7 +87,7 @@ export default function LinkScreen() {
       <Spot id="link-rank"><Slab style={ui.card}>
         <Txt style={{ ...type(36), color }}>Rango {rank}</Txt>
         {rank === LINK_RANK && <Txt>Vínculo completo</Txt>}
-        <Bar value={warmth} color={color} height={12} />
+        <Bar value={rank / LINK_RANK} color={color} height={12} />
         <Txt kind="dim">{status(view)}</Txt>
       </Slab></Spot>
 

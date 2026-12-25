@@ -44,7 +44,7 @@ test('el nivel base se suma y nunca se pasa del 10', () => {
 test('el brillo depende de los puntos recientes, se apaga despacio y el rango no baja', () => {
   const glow = (d) => [0, 13, 15, 27, 29, 43, 50].map((x) => view(d, x).glow[1]).join('');
   assert.equal(glow(base), 'naaffff');
-  assert.ok(view(meet(base, especial, 0), 25).warmth > view(meet(base, charla, 0), 25).warmth);
+  assert.deepEqual([view(meet(base, especial, 0), 25).glow, view(meet(base, charla, 0), 25).glow], ['on', 'fading']);
   const d = tell(base, 'x', 0);
   assert.deepEqual([view(d, 27).glow, view(d, 29).glow, view(d, 43).glow, view(d, 400).rank], ['on', 'fading', 'off', 2]);
   let many = base;
@@ -140,10 +140,4 @@ test('un evento personalizado da sus estrellas y sus puntos, y no se queda guard
 test('El Universo no se puede inventar, pero nombres parecidos sí', () => {
   for (const name of ['El Universo', ' universo ', 'EL  UNIVERSO', 'El Univérso!', 'Universo.', 'The Universe']) assert.ok(m.reservedArcana(name), name);
   for (const name of ['El Universitario', 'Multiverso', 'El Universo de Ana', 'El Mundo', '']) assert.ok(!m.reservedArcana(name), name);
-});
-test('en el rango 10 la barra está llena aunque acabe de crearse; el brillo sigue apagándose', () => {
-  const eva = { ...ana, id: 'eva', base: 10 };
-  const at = (link, day) => g.linkView({ ...base, links: [link] }, link, T0 + day * DAY);
-  assert.deepEqual([at(eva, 0).warmth, at(eva, 400).warmth, at(eva, 400).glow], [1, 1, 'off']);
-  assert.ok(at({ ...eva, base: 9 }, 0).warmth < 1);
 });

@@ -41,7 +41,7 @@ export default function Links() {
     ) };
   });
   const others = linksByArcana(data).map((link) => {
-    const { rank, warmth, glow } = linkView(data, link, now);
+    const { rank, glow } = linkView(data, link, now);
     const arcana = data.arcana.find((a) => a.id === link.arcana)!;
     const color = rank === LINK_RANK ? C.gold : data.stats.find((s) => s.id === link.stat)?.color ?? C.text;
     return { order: arcanaOrder(arcana), view: (
@@ -56,7 +56,7 @@ export default function Links() {
               <Txt kind="name">{link.name}</Txt>
               <Txt kind="dim">{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>
               <Txt style={{ ...type(24), color }}>Rango {rank}</Txt>
-              <Bar value={warmth} color={color} height={8} />
+              <Bar value={rank / LINK_RANK} color={color} height={8} />
               {rank === LINK_RANK && <Txt kind="dim">Vínculo completo</Txt>}
             </View>
           </Slab>

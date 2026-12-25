@@ -181,8 +181,6 @@ export type LinkView = {
   /** Nivel base más los avances que has contado. */
   rank: number;
   glow: Glow;
-  /** Cuánto brilla, de 0 a 1. Es una referencia: no lleva a ningún rango. Con el vínculo completo, siempre llena. */
-  warmth: number;
   /** Días desde el último momento; null si aún no hay ninguno. */
   idle: number | null;
   /** Avances, del más antiguo al más nuevo. */
@@ -201,7 +199,6 @@ export function linkView(data: AppData, link: Link, now: number): LinkView {
   return {
     link, ups, rank,
     glow: now < until ? 'on' : now < until + GLOW_FADE ? 'fading' : 'off',
-    warmth: rank === LINK_RANK ? 1 : Math.min(1, Math.max(0, (until + GLOW_FADE - now) / (GLOW_MAX + GLOW_FADE))),
     idle: last === undefined ? null : Math.max(0, Math.floor((now - last) / DAY)),
   };
 }

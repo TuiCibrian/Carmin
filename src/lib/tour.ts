@@ -86,7 +86,7 @@ export const TOURS: Record<TourId, Step[]> = {
     { spot: 'link-row', title: 'Entra en su historia', text: 'Toca a una persona para registrar un momento o contar un avance.' },
   ],
   link: [
-    { spot: 'link-rank', title: 'Rango y brillo', text: 'El rango cuenta hasta dónde ha llegado la relación. La barra es el brillo: baja si pasa el tiempo sin verse.' },
+    { spot: 'link-rank', title: 'Rango y brillo', text: 'El rango cuenta hasta dónde ha llegado la relación, y la barra se llena con él. El brillo de la carta va aparte: se apaga si pasa el tiempo sin verse.' },
     { spot: 'link-advance', title: 'La relación avanzó', text: 'Escribe qué pasó y sube de rango. Es lo único que lo sube.' },
     { spot: 'link-moment', title: 'Un momento juntos', text: 'Toca el que más se parezca. Da brillo y, si tiene stat, también puntos.' },
     { spot: 'link-event', title: 'Evento personalizado', text: '¿No encaja ninguno? Invéntalo: nombre, estrellas y puntos, solo por esta vez.' },
