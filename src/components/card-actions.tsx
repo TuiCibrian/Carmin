@@ -77,10 +77,10 @@ export function CardActions({ id, onTurn }: { id: string; onTurn: (turned: Turne
       <Spot id="link-card"><Slab style={ui.card}>
         {open === 'flip' ? (
           <>
-            <Txt>¿Qué cambió con {name}? Puedes contarlo o dejarlo en blanco.</Txt>
-            <TextInput multiline style={[ui.input, ui.area]} accessibilityLabel="Qué pasa con la carta" placeholder="Opcional" placeholderTextColor={C.dim} value={story} onChangeText={setStory} />
+            <Txt>¿Qué pasó con {name} para que su carta se {reversed ? 'enderece' : 'invierta'}?</Txt>
+            <TextInput multiline style={[ui.input, ui.area]} accessibilityLabel="Qué pasa con la carta" placeholder="Cuéntalo con tus palabras" placeholderTextColor={C.dim} value={story} onChangeText={setStory} />
             <View style={ui.row}>
-              <Button label={reversed ? 'Enderezar' : 'Invertir'} onPress={() => { onTurn(flipCard(data, id, story, newId())); close(); }} />
+              <Button label={reversed ? 'Enderezar' : 'Invertir'} disabled={!story.trim()} onPress={() => { onTurn(flipCard(data, id, story, newId())); close(); }} />
               <Button quiet label="Cancelar" onPress={close} />
             </View>
           </>
