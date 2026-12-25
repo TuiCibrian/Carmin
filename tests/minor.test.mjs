@@ -30,7 +30,7 @@ test('puede dar puntos y guardar lo que pasó', () => {
 });
 test('no cuenta para las metas ni las estorba', () => {
   const ana = { id: 'ana', name: 'Ana', arcana: 'rw3', base: 9, createdAt: T0 }, leo = { ...ana, id: 'leo', arcana: 'rw4', base: 10 };
-  const d = { ...base, links: [ana, leo] };
+  const d = { ...base, links: [ana, ...[4, 5, 6, 7, 8].map((i) => ({ ...leo, id: `leo${i}`, arcana: `rw${i}` }))] };
   assert.deepEqual(g.raise(times(d, 3), luz, { story: '', points: {} }, 'z', T0 + 9).goals, []);
   // Con un menor sin completar, los mayores siguen llegando a su meta.
   assert.deepEqual(g.advance(d, ana, 'x', 'y', T0 + 9).goals, ['links']);

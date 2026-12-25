@@ -9,7 +9,7 @@ export type Activity = { id: string; name: string; points: Points };
 /** Actividad de una vez: al completarla pasa al historial y deja de estar pendiente. */
 export type Task = Activity;
 /** Guarda una copia del nombre y los puntos: editar una actividad no altera el pasado. */
-export type LogEntry = { id: string; at: number; name: string; points: Points; /** Estadística que recibió el punto extra de la semana. */ bonus?: string; /** Con él quedó todo al máximo: carta que te llevaste. */ finale?: Finale; /** Persona con arcano menor a la que sube un nivel. */ minor?: string; /** Giro o cambio de la carta de alguien. */ turn?: Turn } & Partial<Moment>;
+export type LogEntry = { id: string; at: number; name: string; points: Points; /** Estadística que recibió el punto extra de la semana. */ bonus?: string; /** Con él quedó todo al máximo: carta que te llevaste. */ finale?: Finale; /** Con él se completaron todos los Social Links: se celebra una sola vez. */ gathered?: true; /** Persona con arcano menor a la que sube un nivel. */ minor?: string; /** Giro o cambio de la carta de alguien. */ turn?: Turn } & Partial<Moment>;
 /** Una carta que se invierte, se endereza o cambia. Los nombres se guardan como eran ese día. */
 export type Turn = { who: string; kind: 'invert' | 'restore' | 'change'; from: string; to: string; /** Rango o nivel con el que quedó. */ rank?: number; major?: boolean };
 /** Lo que un registro aporta a un Social Link. */
@@ -318,7 +318,7 @@ function checkData(d: unknown): AppData {
     Array.isArray(d.activities) && d.activities.every((a) => isObject(a) && isText(a.id) && isText(a.name) && isPoints(a.points)) &&
     Array.isArray(d.tasks) && d.tasks.every((t) => isObject(t) && isText(t.id) && isText(t.name) && isPoints(t.points)) &&
     Array.isArray(d.log) && d.log.every((l) => isObject(l) && isText(l.id) && isText(l.name) && isTime(l.at) && isPoints(l.points, MAX_POINTS + 1) &&
-      isMaybeText(l.bonus) && (l.finale === undefined || l.finale === 'world' || l.finale === 'universe') && isMaybeText(l.link) && isMaybeText(l.minor) && isMaybeText(l.memory) && isTurn(l.turn) && (l.up === undefined || l.up === true) &&
+      isMaybeText(l.bonus) && (l.finale === undefined || l.finale === 'world' || l.finale === 'universe') && (l.gathered === undefined || l.gathered === true) && isMaybeText(l.link) && isMaybeText(l.minor) && isMaybeText(l.memory) && isTurn(l.turn) && (l.up === undefined || l.up === true) &&
       (l.affinity === undefined || (Number.isInteger(l.affinity) && (l.affinity as number) >= 0 && (l.affinity as number) <= MAX_AFFINITY))) &&
     Array.isArray(d.arcana) && d.arcana.length > 0 && d.arcana.every((a) => isObject(a) && isText(a.id) && isText(a.name) &&
       typeof a.number === 'string' && typeof a.meaning === 'string' && isMaybeText(a.photo) && isMaybeText(a.reversed)) &&

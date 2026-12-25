@@ -1,5 +1,5 @@
 import { WORLD, type Finale } from './dialogues.ts';
-import { ALL_TITLES, LINK_RANK, MAX_AFFINITY, ownCards, type Activity, type AppData, type Link, type LogEntry, type Moment, type Points, type Stat } from './model.ts';
+import { ALL_TITLES, LINK_RANK, linksByArcana, MAX_AFFINITY, ownCards, removeStat, type Activity, type AppData, type Link, type LogEntry, type Moment, type Points, type Stat } from './model.ts';
 import { MINOR_LEVEL, minorView, type Minor } from './minor.ts';
 
 /** Puntos para pasar de cada nivel al siguiente, antes de ajustar la dificultad. */
@@ -221,6 +221,7 @@ export function advance(data: AppData, link: Link, story: string, id: string, at
   const entry: LogEntry = { id, at, name: `Avance con ${link.name}`, points: {}, link: link.id, affinity: MAX_AFFINITY, memory: story.trim(), up: true };
   const gain = { link, affinity: MAX_AFFINITY, before: rank, after: Math.min(LINK_RANK, rank + 1) };
   const goals = goalsOf({ ...data, log: [entry, ...data.log] }, [], gain, at);
+  if (goals.includes('links')) entry.gathered = true;
   if (goals.includes('all')) entry.finale = finaleOf(data);
   return { entry, gains: [], rankUps: [], unlocked: false, cap: play(data, at).cap, goals, link: gain };
 }
@@ -234,14 +235,23 @@ export type Outcome = { entry: LogEntry; gains: Gain[]; rankUps: RankUp[]; unloc
 /** Con todo al máximo: El Mundo es para ti si nadie lo tiene; si ya tiene dueño, El Universo. */
 const finaleOf = (data: AppData): Finale => (data.links.some((k) => k.arcana === WORLD) || ownCards(data).includes('world') ? 'universe' : 'world');
 
-/** Qué metas acaba de completar un registro. Con un solo Social Link basta su propia celebración. */
+/** Cuántas cartas reúnen las metas de los Social Links. La app no lo cuenta en ningún sitio. */
+const GATHERING = 6;
+/** Las cartas que salen en esas metas: unas cuantas al azar entre las completas, en el orden de la baraja. */
+export function gathering(data: AppData, random = Math.random): Link[] {
+  const full = linksByArcana(data).filter((k) => linkView(data, k, 0).rank === LINK_RANK);
+  const chosen = new Set(full.map((k) => ({ k, at: random() })).sort((a, b) => a.at - b.at).slice(0, GATHERING).map((x) => x.k));
+  return full.filter((k) => chosen.has(k));
+}
+
+/** Qué metas acaba de completar un registro. Las de los Social Links, una sola vez cada una. */
 function goalsOf(data: AppData, rankUps: RankUp[], link: LinkGain | undefined, at: number): Goal[] {
   const statTop = rankUps.some((r) => r.after === LAST_RANK);
   const linkTop = !!link && link.before < LINK_RANK && link.after === LINK_RANK;
   if (!statTop && !linkTop) return [];
   const stats = play(data, at).stats.every((s) => s.rank === LAST_RANK);
-  const links = data.links.length > 0 && data.links.every((k) => linkView(data, k, at).rank === LINK_RANK);
-  return [...(statTop && stats ? ['stats' as const] : []), ...(linkTop && links && data.links.length > 1 ? ['links' as const] : []), ...(stats && links ? ['all' as const] : [])];
+  const links = data.links.length >= GATHERING && data.links.every((k) => linkView(data, k, at).rank === LINK_RANK);
+  return [...(statTop && stats ? ['stats' as const] : []), ...(linkTop && links && !data.log.some((l) => l.gathered) ? ['links' as const] : []), ...(stats && links && !data.log.some((l) => l.finale) ? ['all' as const] : [])];
 }
 
 export type MinorGain = { minor: Minor; /** Nivel al que llega. */ level: number };
@@ -279,6 +289,15 @@ export function register(data: AppData, item: Activity, id: string, at = Date.no
     cap: before.cap,
     goals,
   };
+}
+
+/** Borrar la única estadística que faltaba también abre los niveles extra: lo que hay que celebrar, o null. */
+export function dropStat(data: AppData, id: string, at = Date.now()): { next: AppData; outcome: Outcome | null } {
+  const next = removeStat(data, id, at);
+  const before = play(data, at), after = play(next, at);
+  if (before.unlocked || !after.unlocked) return { next, outcome: null };
+  const rankUps = after.stats.map((s) => ({ stat: s.stat, before: before.stats.find((b) => b.stat.id === s.stat.id)!.rank, after: s.rank })).filter((x) => x.after > x.before);
+  return { next, outcome: { entry: { id: `sin-${id}`, at, name: '', points: {} }, gains: [], rankUps, unlocked: true, cap: before.cap, goals: [] } };
 }
 
 /** Repaso del camino recorrido, para la pantalla de desbloqueo. */

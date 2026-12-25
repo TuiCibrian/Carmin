@@ -56,34 +56,71 @@ test('celebra cada meta solo cuando se completa', () => {
   const d = almost();
   assert.deepEqual(g.register(d, last, 'z', T0 + 1).goals, ['stats']);
   assert.deepEqual(g.register({ ...d, links: [link('a', 9)] }, last, 'z', T0 + 1).goals, ['stats']);
-  assert.deepEqual(g.register({ ...d, links: [link('a', 10)] }, last, 'z', T0 + 1).goals, ['stats', 'all']);
+  assert.deepEqual(g.register({ ...d, links: crew(5) }, last, 'z', T0 + 1).goals, ['stats']);
+  assert.deepEqual(g.register({ ...d, links: crew(6) }, last, 'z', T0 + 1).goals, ['stats', 'all']);
+  assert.deepEqual(g.register({ ...d, links: [...crew(6), link('nueva', 1)] }, last, 'z', T0 + 1).goals, ['stats']);
   const done = { ...d, log: [g.register(d, last, 'z', T0 + 1).entry, ...d.log] };
   assert.deepEqual(g.register(done, last, 'y', T0 + 2).goals, []);
 });
-test('los Social Links completan su meta entre todos', () => {
-  const two = { ...m.DEFAULT_DATA, links: [link('a', 9), link('bb', 10)] };
-  assert.deepEqual(g.advance(two, two.links[0], 'x', 'u', T0 + 1).goals, ['links']);
-  assert.deepEqual(g.advance({ ...two, links: [link('a', 9), link('bb', 8)] }, two.links[0], 'x', 'u', T0 + 1).goals, []);
-  assert.deepEqual(g.advance({ ...two, links: [link('a', 9)] }, two.links[0], 'x', 'u', T0 + 1).goals, []);
-  assert.deepEqual(g.advance({ ...two, links: [link('a', 8), link('bb', 10)] }, link('a', 8), 'x', 'u', T0 + 1).goals, []);
-  const d = almost();
-  const all = { ...two, log: [g.register(d, last, 'z', T0 + 1).entry, ...d.log] };
-  assert.deepEqual(g.advance(all, all.links[0], 'x', 'u', T0 + 2).goals, ['links', 'all']);
+/** Gente con su rango; la primera, el que se diga. */
+const crew = (n, first = 10) => Array.from({ length: n }, (_, i) => ({ ...link(`p${i}`, i ? 10 : first), arcana: `rw${i + 1}` }));
+const up = (d, k = d.links[0], id = 'u') => g.advance(d, k, 'x', id, T0 + 2);
+test('los Social Links completan su meta entre todos, una sola vez', () => {
+  const base = m.DEFAULT_DATA;
+  for (const n of [1, 2, 5]) assert.deepEqual(up({ ...base, links: crew(n, 9) }).goals, [], `con ${n}`);
+  const d = { ...base, links: crew(6, 9) };
+  const first = up(d);
+  assert.deepEqual([first.goals, first.entry.gathered], [['links'], true]);
+  assert.deepEqual(up({ ...base, links: crew(6, 8) }).goals, []);
+  assert.deepEqual(up({ ...d, links: [...d.links, link('nueva', 9)] }).goals, []);
+  // Ya celebrada, no se repite con quien llega después; si se borra el registro, sí.
+  const eva = link('nueva', 9), later = { ...d, links: [...d.links, eva], log: [first.entry] };
+  assert.deepEqual(up(later, eva, 'v').goals, []);
+  assert.deepEqual(up({ ...later, links: [...crew(6), eva], log: [] }, eva, 'v').goals, ['links']);
+  assert.equal(m.parseData(JSON.stringify(later)).log[0].gathered, true);
+  assert.equal(m.removeLink(later, 'p0').log[0].gathered, true);
+  assert.throws(() => m.parseData(JSON.stringify({ ...later, log: [{ ...first.entry, gathered: 1 }] })), /Formato/);
+  const full = almost();
+  const all = { ...d, log: [g.register(full, last, 'z', T0 + 1).entry, ...full.log] };
+  assert.deepEqual(up(all).goals, ['links', 'all']);
+});
+test('las metas enseñan cartas completas, distintas y en orden', () => {
+  const d = { ...m.DEFAULT_DATA, links: [...crew(12), { ...link('baja', 3), arcana: 'rw20' }] };
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    const ids = g.gathering(d).map((k) => k.arcana);
+    assert.equal(new Set(ids).size, 6);
+    assert.ok(!ids.includes('rw20'));
+    assert.deepEqual(ids, [...ids].sort((x, y) => Number(x.slice(2)) - Number(y.slice(2))));
+    ids.forEach((x) => seen.add(x));
+  }
+  assert.equal(seen.size, 12);
 });
 test('con todo al máximo te llevas El Mundo, o El Universo si ya tiene dueño', () => {
   const d = almost();
-  const withLink = (id) => ({ ...d, links: [{ ...link('a', 10), arcana: id }] });
-  const world = g.register(withLink('rw1'), last, 'z', T0 + 1);
+  const withLinks = (id) => ({ ...d, links: crew(6).map((k, i) => (i ? k : { ...k, arcana: id })) });
+  const world = g.register(withLinks('rw1'), last, 'z', T0 + 1);
   assert.equal(world.entry.finale, 'world');
-  assert.equal(g.register(withLink('rw21'), last, 'z', T0 + 1).entry.finale, 'universe');
+  assert.equal(g.register(withLinks('rw21'), last, 'z', T0 + 1).entry.finale, 'universe');
   assert.equal(g.register(d, last, 'z', T0 + 1).entry.finale, undefined);
-  const mine = m.parseData(JSON.stringify({ ...withLink('rw1'), log: [world.entry, ...d.log] }));
+  const mine = m.parseData(JSON.stringify({ ...withLinks('rw1'), log: [world.entry, ...d.log] }));
   assert.deepEqual(m.ownCards(mine), ['world']);
   assert.ok(!m.freeArcana(mine).some((a) => a.id === 'rw21'));
-  // Alguien nuevo que llega al máximo cuando El Mundo ya es tuyo.
-  const more = { ...mine, links: [...mine.links, link('bbb', 9)] };
-  assert.equal(g.advance(more, more.links[1], 'x', 'u', T0 + 2).entry.finale, 'universe');
+  // Alguien nuevo que llega al máximo no vuelve a dispararlo.
+  const eva = { ...link('nueva', 9), arcana: 'rw15' }, more = { ...mine, links: [...mine.links, eva] };
+  const o = up(more, eva);
+  assert.deepEqual([o.goals.includes('all'), o.entry.finale], [false, undefined]);
   assert.deepEqual(m.ownCards({ ...mine, log: d.log }), []);
+});
+test('borrar la estadística que faltaba abre los niveles extra y se celebra', () => {
+  const log = m.DEFAULT_DATA.stats.flatMap((s, i) => Array.from({ length: i ? 60 : 2 }, (_, k) => ({ id: `${s.id}${k}`, at: T0, name: 'x', points: { [s.id]: 5 } })));
+  const d = { ...m.DEFAULT_DATA, log }, slow = d.stats[0].id;
+  const { next, outcome } = g.dropStat(d, slow, T0 + 1);
+  assert.deepEqual([next.stats.length, outcome.unlocked, g.play(next, T0 + 1).unlocked], [4, true, true]);
+  assert.ok(outcome.rankUps.length > 0 && outcome.rankUps.every((x) => x.before === 5 && x.after > 5));
+  // Ni antes de tiempo ni dos veces.
+  assert.equal(g.dropStat(d, d.stats[1].id, T0 + 1).outcome, null);
+  assert.equal(g.dropStat(next, next.stats[0].id, T0 + 2).outcome, null);
 });
 test('cada arcano se presenta con lo suyo y no cuenta qué hay al final', () => {
   const seen = new Set(), spoiler = /máxim|completar|despert|universo|invert|revés|rango|(el|del) final/i;

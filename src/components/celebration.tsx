@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Polygon, Rect } from 'react-native-svg';
-import { FIRST_CAP, LAST_RANK, recap, titleFor, type Gain, type Goal, type LinkGain, type MinorGain, type Outcome, type RankUp as RankGain } from '../lib/game';
-import { BASE_TITLES, LINK_RANK, linksByArcana, type Link, type LogEntry } from '../lib/model';
+import { FIRST_CAP, gathering, LAST_RANK, recap, titleFor, type Gain, type Goal, type LinkGain, type MinorGain, type Outcome, type RankUp as RankGain } from '../lib/game';
+import { BASE_TITLES, LINK_RANK, type Link, type LogEntry } from '../lib/model';
 import { MINOR_LEVEL } from '../lib/minor';
 import { burst } from '../lib/shapes';
 import { dialogue, farewell, FINALE_VERSES, opening, SELF, UNIVERSE, WORLD, type Finale } from '../lib/dialogues';
@@ -431,20 +431,21 @@ function Dealt({ i, count, dx, dy, width, link }: { i: number; count: number; dx
   if (!arcana) return null;
   return (
     <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.05, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [dx, 0] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [dy, 0] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['160deg', `${((i * 37) % 9) - 4}deg`] }) }, { scaleX: v.interpolate({ inputRange: [0, 0.6, 0.8, 1], outputRange: [1, 1, 0.03, 1] }) }] }}>
-      <Float delay={1900 + i * 130}><ArcanaCard arcana={arcana} width={width} color={C.gold} /></Float>
+      <Float delay={1900 + i * 130}><ArcanaCard arcana={arcana} width={width} color={C.gold} reversed={link.reversed} /></Float>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.accent, borderWidth: 3, borderColor: C.gold, borderRadius: theme.id === 'sintonia' ? width * 0.12 : 0, opacity: v.interpolate({ inputRange: [0, 0.8, 0.801, 1], outputRange: [1, 1, 0, 0] }) }]} />
     </Animated.View>
   );
 }
 
-/** Todos los Social Links al 10: se reparten sus cartas sobre la mesa y quedan todas a la vista. */
+/** Todos los Social Links al 10: se reparten unas cuantas de sus cartas sobre la mesa. */
 function AllLinks({ onNext }: { onNext: () => void }) {
   const { data } = useStore();
   const { C } = useTheme();
   const { width, height } = useWindowDimensions();
-  const cards = linksByArcana(data).slice(0, 24);
+  // Se eligen al abrir: si cambiaran en cada dibujo, bailarían.
+  const [cards] = useState(() => gathering(data));
   const n = cards.length;
-  const across = n <= 4 ? Math.min(n, 2) : n <= 9 ? 3 : n <= 16 ? 4 : 6;
+  const across = 3;
   const rows = Math.ceil(n / across);
   const space = Math.min(width - 40, 340);
   // La carta mide de alto unas 1,75 veces su ancho.
@@ -466,7 +467,7 @@ function Everything({ entry, onNext }: { entry: LogEntry; onNext: () => void }) 
   const { theme, C } = useTheme();
   const { width, height } = useWindowDimensions();
   const size = Math.min(width - 24, 370, height * 0.46);
-  const cards = linksByArcana(data).slice(0, 24);
+  const [cards] = useState(() => gathering(data));
   const turn = useLoop(36000);
   const spin = (sign: 1 | -1) => turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${sign * 360}deg`] });
   const outer = size * 0.39;
@@ -493,7 +494,7 @@ function Everything({ entry, onNext }: { entry: LogEntry; onNext: () => void }) 
           })}
         </Animated.View>
       </View>
-      <GoalText delay={boom + 300} title="Realizado" max={72} text={`${data.stats.length} estadísticas y ${cards.length === 1 ? '1 Social Link' : `${data.links.length} Social Links`}, todo al rango\u00a010. ${days === 1 ? '1 día' : `${days} días`} de camino y ${count} registros.`} onNext={onNext} />
+      <GoalText delay={boom + 300} title="Realizado" max={72} text={`${data.stats.length} estadísticas y ${data.links.length} Social Links, todo al rango\u00a010. ${days === 1 ? '1 día' : `${days} días`} de camino y ${count} registros.`} onNext={onNext} />
     </Stage>
   );
 }
@@ -562,8 +563,8 @@ function FinaleScreen({ card, onNext }: { card: Finale; onNext: () => void }) {
 export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcome; log: LogEntry[]; onUndo: () => void; onClose: () => void }) {
   const { entry, gains, rankUps, unlocked, link, minor, cap, goals } = outcome;
   const { ui, C } = useTheme();
-  // Un avance no da puntos: va directo a su pantalla.
-  const [step, setStep] = useState(entry.up ? 1 : 0);
+  // Sin puntos que enseñar (un avance, o los niveles que se abren al borrar una estadística) va directo a su pantalla.
+  const [step, setStep] = useState(entry.up || (gains.length === 0 && !link && !minor) ? 1 : 0);
   // Las de fábrica ya traen sus diez nombres. Se decide al abrir: nombrarlas no debe mover las pantallas.
   const { data } = useStore();
   const [naming] = useState(() => unlocked && data.stats.some((s) => s.ranks.length === BASE_TITLES));

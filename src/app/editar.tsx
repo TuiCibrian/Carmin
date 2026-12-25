@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { BackupPanel } from '../components/backup-panel';
+import { Celebration } from '../components/celebration';
 import { PointsPicker } from '../components/points-form';
 import { ResetPanel } from '../components/reset-panel';
 import { StatForm } from '../components/stat-form';
@@ -10,7 +11,8 @@ import { useTheme } from '../components/theme';
 import { Spot, Tour } from '../components/tour';
 import { Button, ConfirmButton, Screen, Slab, Txt } from '../components/ui';
 import { WebUpdates } from '../components/web-app';
-import { addStat, editStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, removeStat, type Activity } from '../lib/model';
+import { dropStat, type Outcome } from '../lib/game';
+import { addStat, editStat, MAX_POINTS, MAX_STATS, MIN_STATS, newId, type Activity } from '../lib/model';
 import { useStore } from '../lib/store';
 
 const NEW = 'new';
@@ -55,6 +57,7 @@ export default function Ajustes() {
   const { data, update } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const [statForm, setStatForm] = useState<string | null>(null);
+  const [awake, setAwake] = useState<Outcome | null>(null);
 
   const patchActivity = (id: string, patch: (a: Activity) => Partial<Activity>) =>
     update((d) => ({ ...d, activities: d.activities.map((a) => (a.id === id ? { ...a, ...patch(a) } : a)) }));
@@ -78,7 +81,7 @@ export default function Ajustes() {
             stat={s}
             onSave={(draft) => { update((d) => editStat(d, s.id, draft)); setStatForm(null); }}
             onCancel={() => setStatForm(null)}
-            onDelete={data.stats.length > MIN_STATS ? () => { update((d) => removeStat(d, s.id)); setStatForm(null); } : undefined}
+            onDelete={data.stats.length > MIN_STATS ? () => { const { next, outcome } = dropStat(data, s.id); update(() => next); setAwake(outcome); setStatForm(null); } : undefined}
           />
         ) : (
           <Slab key={s.id} edge={s.color} style={[ui.card, ui.between]}>
@@ -132,6 +135,7 @@ export default function Ajustes() {
       </Slab>
       <ResetPanel />
       <Tour id="ajustes" />
+      {awake && <Celebration key={awake.entry.id} outcome={awake} log={data.log} onUndo={() => setAwake(null)} onClose={() => setAwake(null)} />}
     </Screen>
   );
 }
