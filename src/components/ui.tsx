@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg from 'react-native-svg';
 import { fitSize } from '../lib/fit';
@@ -128,15 +128,18 @@ function Title({ text, own }: { text: string; own?: boolean }) {
   }
 }
 
-export function Screen({ title, own, back, action, children }: { title: string; own?: boolean; back?: boolean | (() => void); /** Botón de la esquina superior derecha. */ action?: ReactNode; children: ReactNode }) {
+export function Screen({ title, own, back, action, onNearEnd, children }: { title: string; own?: boolean; back?: boolean | (() => void); /** Botón de la esquina superior derecha. */ action?: ReactNode; /** Se acerca el final de la página: hora de añadir más, si hay. */ onNearEnd?: () => void; children: ReactNode }) {
   const { top } = useSafeAreaInsets();
   const { theme, ui } = useTheme();
   const Ground = GROUND[theme.id];
   const scroller = useRef<Scroller>({ list: null, y: 0 });
+  // Con dos pantallas de margen, lo nuevo ya está dibujado al llegar.
+  const { height } = useWindowDimensions();
+  const reach = (content: number) => { if (content - scroller.current.y < height * 3) onNearEnd?.(); };
   return (
     <View style={{ flex: 1, backgroundColor: theme.ground }}>
       <Ground />
-      <ScrollView ref={(list) => { scroller.current.list = list; }} onScroll={(e) => { scroller.current.y = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={64} contentContainerStyle={[ui.screen, { paddingTop: top + 18 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={(list) => { scroller.current.list = list; }} onScroll={({ nativeEvent: e }) => { scroller.current.y = e.contentOffset.y; reach(e.contentSize.height); }} onContentSizeChange={(_, h) => reach(h)} scrollEventThrottle={64} contentContainerStyle={[ui.screen, { paddingTop: top + 18 }]} keyboardShouldPersistTaps="handled">
         {back && <View style={ui.row}><Button quiet label="‹ Volver" accessibilityLabel="Volver" onPress={back === true ? goBack : back} /></View>}
         <Title text={title} own={own} />
         {action && <View style={{ position: 'absolute', top: top + 18, right: 20 }}><ScrollerContext value={scroller}>{action}</ScrollerContext></View>}

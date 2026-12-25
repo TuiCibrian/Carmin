@@ -3,9 +3,10 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { freeArcana, LINK_RANK, type Link } from '../lib/model';
 import { useStore } from '../lib/store';
 import { ArcanaCard, Portrait } from './card-art';
+import { FormModal } from './form-modal';
 import { PhotoButton } from './photo-button';
 import { useTheme } from './theme';
-import { Button, Slab, Txt } from './ui';
+import { Button, Txt } from './ui';
 
 export type LinkDraft = Pick<Link, 'name' | 'arcana' | 'base' | 'stat' | 'photo'>;
 
@@ -23,7 +24,7 @@ export function LinkForm({ link, onSave, onCancel }: { link?: Link; onSave: (dra
   const chosen = free.find((a) => a.id === arcana);
   const ready = !!name.trim() && !!chosen;
   return (
-    <Slab style={ui.card}>
+    <FormModal title={link ? 'Editar Social Link' : 'Nuevo Social Link'} draft={{ name, photo, stat, base, arcana }} hint={ready ? undefined : 'Ponle nombre y elige un arcano.'} save={link ? 'Guardar' : 'Crear Social Link'} disabled={!ready} onSave={() => chosen && onSave({ name: name.trim(), arcana: chosen.id, base, stat, photo })} onClose={onCancel}>
       <TextInput style={ui.input} placeholder="¿Quién es?" accessibilityLabel="Nombre de la persona o grupo" placeholderTextColor={C.dim} value={name} onChangeText={setName} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Portrait name={name} photo={photo} size={84} />
@@ -54,11 +55,6 @@ export function LinkForm({ link, onSave, onCancel }: { link?: Link; onSave: (dra
           </Pressable>
         ))}
       </ScrollView></>}
-      {!ready && <Txt kind="dim">Ponle nombre y elige un arcano.</Txt>}
-      <View style={ui.row}>
-        <Button label={link ? 'Guardar' : 'Crear Social Link'} disabled={!ready} onPress={() => chosen && onSave({ name: name.trim(), arcana: chosen.id, base, stat, photo })} />
-        <Button quiet label="Cancelar" onPress={onCancel} />
-      </View>
-    </Slab>
+    </FormModal>
   );
 }

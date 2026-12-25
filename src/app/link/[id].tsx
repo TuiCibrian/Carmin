@@ -13,6 +13,7 @@ import { Spot, Tour } from '../../components/tour';
 import { Bar, Button, ConfirmButton, goBack, Screen, Slab, Txt } from '../../components/ui';
 import { advance, linkView, meet, MOMENTS, type LinkEvent, type LinkView, type Outcome } from '../../lib/game';
 import { addMoment, LINK_RANK, metToday, newId, removeLink, setMemory } from '../../lib/model';
+import { useShown } from '../../lib/shown';
 import { useStore } from '../../lib/store';
 import { sideMeaning, storyOf } from '../../lib/turns';
 
@@ -40,7 +41,7 @@ export default function LinkScreen() {
   const { C, type, ui } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, now, update } = useStore();
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [outcome, show, clear] = useShown<Outcome>();
   const [editing, setEditing] = useState(false);
   const [custom, setCustom] = useState(false);
   const turning = useTurning(id);
@@ -59,31 +60,26 @@ export default function LinkScreen() {
     const next = meet(data, link, moment, newId());
     // Pasada la medianoche con la app abierta, el botón podría estar desfasado.
     if (metToday(data, link.id, next.entry.at)) return update((d) => d);
-    setOutcome(next);
-    update((d) => addMoment(d, next.entry));
+    if (show(next)) update((d) => addMoment(d, next.entry));
   };
   const grow = (story: string) => {
     const next = advance(data, link, story, newId());
-    setOutcome(next);
-    update((d) => addMoment(d, next.entry));
+    if (show(next)) update((d) => addMoment(d, next.entry));
   };
 
   return (
     <Screen back own title={link.name}>
-      {editing ? (
-        <LinkForm link={link} onCancel={() => setEditing(false)} onSave={(draft) => { update((d) => ({ ...d, links: d.links.map((k) => (k.id === link.id ? { ...k, ...draft } : k)) })); setEditing(false); }} />
-      ) : (
-        <Slab edge={color} style={[ui.card, { flexDirection: 'row', gap: 18 }]}>
-          <Glow level={view.glow} color={color} width={124} height={124 / RATIO} card={{ width: 124, height: 124 / RATIO }}><ArcanaCard arcana={arcana} width={124} color={color} reversed={link.reversed} /></Glow>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Portrait name={link.name} photo={link.photo} size={92} color={color} />
-            <Txt kind="name">{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>
-            {link.reversed && <Txt style={{ color: C.gold, fontWeight: '700' }}>Invertida</Txt>}
-            {!!meaning && <Txt kind="dim">{meaning}</Txt>}
-            <Txt style={{ color: stat?.color ?? C.dim, fontWeight: '700' }}>{stat ? `Sube ${stat.name}` : 'No sube ninguna estadística'}</Txt>
-          </View>
-        </Slab>
-      )}
+      {editing && <LinkForm link={link} onCancel={() => setEditing(false)} onSave={(draft) => { update((d) => ({ ...d, links: d.links.map((k) => (k.id === link.id ? { ...k, ...draft } : k)) })); setEditing(false); }} />}
+      <Slab edge={color} style={[ui.card, { flexDirection: 'row', gap: 18 }]}>
+        <Glow level={view.glow} color={color} width={124} height={124 / RATIO} card={{ width: 124, height: 124 / RATIO }}><ArcanaCard arcana={arcana} width={124} color={color} reversed={link.reversed} /></Glow>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Portrait name={link.name} photo={link.photo} size={92} color={color} />
+          <Txt kind="name">{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>
+          {link.reversed && <Txt style={{ color: C.gold, fontWeight: '700' }}>Invertida</Txt>}
+          {!!meaning && <Txt kind="dim">{meaning}</Txt>}
+          <Txt style={{ color: stat?.color ?? C.dim, fontWeight: '700' }}>{stat ? `Sube ${stat.name}` : 'No sube ninguna estadística'}</Txt>
+        </View>
+      </Slab>
       <Spot id="link-rank"><Slab style={ui.card}>
         <Txt style={{ ...type(36), color }}>Rango {rank}</Txt>
         {rank === LINK_RANK && <Txt>Vínculo completo</Txt>}
@@ -108,9 +104,8 @@ export default function LinkScreen() {
         </Pressable>
       ))}</Spot>}
 
-      {!done && (custom ? (
-        <EventForm stats={data.stats} points={stat ? { [stat.id]: 1 } : {}} onSave={(event) => { setCustom(false); add(event); }} onCancel={() => setCustom(false)} />
-      ) : (
+      {!done && custom && <EventForm stats={data.stats} points={stat ? { [stat.id]: 1 } : {}} onSave={(event) => { setCustom(false); add(event); }} onCancel={() => setCustom(false)} />}
+      {!done && (
         <Spot id="link-event"><Pressable accessibilityRole="button" accessibilityLabel="Evento personalizado" onPress={() => setCustom(true)}>
           {({ pressed }) => (
             <Slab pressed={pressed} edge={color} style={[ui.card, ui.between]}>
@@ -119,31 +114,34 @@ export default function LinkScreen() {
             </Slab>
           )}
         </Pressable></Spot>
-      ))}
+      )}
 
       <CardActions id={link.id} onTurn={turning.show} />
 
       {story.length > 0 && <Txt kind="heading">Historia juntos</Txt>}
-      {[...story].reverse().map((u) => <Memory key={u.entry.id} title={u.title} of={u.of} entry={u.entry} onSave={(text) => update((d) => setMemory(d, u.entry.id, text))} />)}
+      {[...story].reverse().map((u, i) => {
+        const row = <Memory key={u.entry.id} title={u.title} of={u.of} entry={u.entry} onSave={(text) => update((d) => setMemory(d, u.entry.id, text))} />;
+        return i === 0 ? <Spot key={u.entry.id} id="link-story">{row}</Spot> : row;
+      })}
 
-      {!editing && (
-        <View style={{ gap: 10, marginTop: 14 }}>
-          <View style={ui.row}><Button quiet label="Editar Social Link" onPress={() => setEditing(true)} /></View>
-          <Txt kind="dim">Al borrarlo se pierden su foto y los recuerdos. Los puntos que ganaste se quedan.</Txt>
-          <ConfirmButton label="Borrar Social Link" onConfirm={() => { goBack(); update((d) => removeLink(d, link.id)); }} />
-        </View>
-      )}
+      <View style={{ gap: 10, marginTop: 14 }}>
+        <Spot id="link-edit" style={ui.row}><Button quiet label="Editar Social Link" onPress={() => setEditing(true)} /></Spot>
+        <Txt kind="dim">Al borrarlo se pierden su foto y los recuerdos. Los puntos que ganaste se quedan.</Txt>
+        <ConfirmButton label="Borrar Social Link" onConfirm={() => { goBack(); update((d) => removeLink(d, link.id)); }} />
+      </View>
 
       <Tour id="link" />
       {data.tour?.includes('link') && <Tour id="carta" />}
+      {/* Espera a que haya historia, y a que termine lo que se esté celebrando. */}
+      {data.tour?.includes('carta') && story.length > 0 && !outcome && !turning.view && <Tour id="historia" />}
       {turning.view}
       {outcome && (
         <Celebration
           key={outcome.entry.id}
           outcome={outcome}
           log={data.log}
-          onUndo={() => { update((d) => ({ ...d, log: d.log.filter((l) => l.id !== outcome.entry.id) })); setOutcome(null); }}
-          onClose={() => setOutcome(null)}
+          onUndo={() => { update((d) => ({ ...d, log: d.log.filter((l) => l.id !== outcome.entry.id) })); clear(); }}
+          onClose={clear}
         />
       )}
     </Screen>

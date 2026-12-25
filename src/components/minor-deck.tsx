@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { allSuits, cardId, cardMeaning, cardName, CARDS, removeSuit, setCardPhoto, suitClash, suitUsers, SYMBOLS, type Suit } from '../lib/minor';
 import { COLORS, newId } from '../lib/model';
 import { useStore } from '../lib/store';
+import { FormModal } from './form-modal';
 import { MinorCard, SuitSymbol } from './minor-card';
 import { PhotoButton } from './photo-button';
 import { ColorPicker } from './stat-form';
 import { useTheme } from './theme';
+import { Spot } from './tour';
 import { Button, ConfirmButton, Slab, Txt } from './ui';
 
 /** Mayores o Menores. */
@@ -43,7 +45,7 @@ function SuitForm({ suit, onDone }: { suit?: Suit; onDone: (id?: string) => void
     onDone(next.id);
   };
   return (
-    <Slab edge={draft.color} style={ui.card}>
+    <FormModal title={suit ? 'Editar palo' : 'Nuevo palo'} edge={draft.color} draft={draft} hint={draft.name.trim() ? undefined : 'Ponle nombre.'} save={suit ? 'Guardar' : 'Crear palo'} disabled={!draft.name.trim() || !!clash} onSave={save} onClose={() => onDone(suit?.id)}>
       <TextInput style={ui.input} placeholder="Nombre del palo" accessibilityLabel="Nombre del palo" placeholderTextColor={C.dim} maxLength={20} value={draft.name} onChangeText={(name) => setDraft((d) => ({ ...d, name }))} />
       <Txt kind="dim">Sus cartas serán «As de {draft.name.trim() || '…'}», «Rey de {draft.name.trim() || '…'}»…</Txt>
       <Txt>Símbolo</Txt>
@@ -58,15 +60,16 @@ function SuitForm({ suit, onDone }: { suit?: Suit; onDone: (id?: string) => void
       <Txt>Color</Txt>
       <ColorPicker color={draft.color} onChange={(color) => setDraft((d) => ({ ...d, color }))} />
       {clash && <Txt accessibilityLiveRegion="polite">Ya hay un palo llamado «{clash.name}». Elige otro.</Txt>}
-      <View style={ui.row}>
-        <Button label={suit ? 'Guardar' : 'Crear palo'} disabled={!draft.name.trim() || !!clash} onPress={save} />
-        <Button quiet label="Cancelar" onPress={() => onDone(suit?.id)} />
-      </View>
       {suit && (users.length > 0
         ? <Txt kind="dim">Lo usan {users.map((m) => m.name).join(', ')}. Para borrarlo, cambia antes su carta.</Txt>
         : <ConfirmButton label="Borrar palo" onConfirm={() => { update((d) => removeSuit(d, suit.id)); onDone(); }} />)}
-    </Slab>
+    </FormModal>
   );
+}
+
+/** Una carta de la baraja. El tutorial señala la primera. */
+export function DeckCard({ first, children }: { first: boolean; children: ReactNode }) {
+  return first ? <Spot id="deck-card">{children}</Spot> : children;
 }
 
 /** La baraja menor, palo a palo. Al tocar una carta se le puede poner una foto. */
@@ -78,8 +81,6 @@ export function MinorDeck() {
   const [open, setOpen] = useState<string | null>(null);
   const suit = allSuits(data).find((s) => s.id === chosen) ?? allSuits(data)[0];
   const own = data.suits.some((s) => s.id === suit.id);
-  if (form)
-    return <SuitForm key={form} suit={form === 'edit' ? suit : undefined} onDone={(id) => { setForm(null); if (id) setSuit(id); }} />;
   if (open) {
     const owner = data.minors.find((m) => m.card === open);
     return (
@@ -100,19 +101,20 @@ export function MinorDeck() {
   return (
     <>
       <Txt kind="dim">Cada palo va del as al rey. Toca una carta para ver qué significa o ponerle una foto tuya, o inventa tus propios palos.</Txt>
+      {form && <SuitForm key={form} suit={form === 'edit' ? suit : undefined} onDone={(id) => { setForm(null); if (id) setSuit(id); }} />}
       <SuitPicker value={suit.id} onChange={setSuit} />
-      <View style={ui.row}>
+      <Spot id="deck-new" style={ui.row}>
         <Button label="Inventar palo" onPress={() => setForm('new')} />
         {own && <Button quiet label={`Editar ${suit.name}`} onPress={() => setForm('edit')} />}
-      </View>
+      </Spot>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
         {CARDS.map((name, i) => {
           const card = cardId(suit.id, i + 1);
           return (
-            <Pressable key={card} accessibilityRole="button" accessibilityLabel={`Ver ${cardName(data, card)}`} onPress={() => setOpen(card)} style={({ pressed }) => ({ width: 98, gap: 4, opacity: pressed ? 0.6 : 1 })}>
+            <DeckCard key={card} first={i === 0}><Pressable accessibilityRole="button" accessibilityLabel={`Ver ${cardName(data, card)}`} onPress={() => setOpen(card)} style={({ pressed }) => ({ width: 98, gap: 4, opacity: pressed ? 0.6 : 1 })}>
               <MinorCard card={card} width={98} color={C.line} />
               <Txt kind="dim" style={{ textAlign: 'center' }}>{name}</Txt>
-            </Pressable>
+            </Pressable></DeckCard>
           );
         })}
       </View>

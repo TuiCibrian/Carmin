@@ -113,7 +113,7 @@ export function StarChart({ game }: { game: Game }) {
         const text = label(at(i, 1), stat.name, titleFor(stat, rank), stat.color, theme);
         return (
           <G key={stat.id}>
-            {glow === 'on' && <>{[24, 17, 11].map((r, k) => <Circle key={r} cx={p.x} cy={p.y} r={r} fill={stat.color} fillOpacity={0.16 + k * 0.12} />)}<Path d={`M${p.x} ${p.y - 21}l3 18l18 3l-18 3l-3 18l-3 -18l-18 -3l18 -3Z`} fill="#FFFFFF" /></>}
+            {glow === 'on' && <Circle cx={p.x} cy={p.y} r={12} fill={stat.color} fillOpacity={0.22} />}
             <Circle cx={p.x} cy={p.y} r={5.5} fill={glow === 'off' ? C.bg : stat.color} stroke={glow === 'off' ? stat.color : C.bg} strokeWidth={2} />
             {text.map((t) => (
               <SvgText key={t.y} x={t.x} y={t.y} fill={t.color} fontFamily={theme.font} fontSize={t.size} textAnchor={t.anchor}>{t.line}</SvgText>

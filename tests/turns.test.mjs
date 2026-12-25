@@ -82,3 +82,8 @@ test('todas las cartas tienen significado invertido, distinto del suyo y del de 
   assert.equal(t.reversedOf(own), 'A su manera: guía y luz');
   assert.equal(t.reversedOf({ ...own, reversed: 'A oscuras' }), 'A oscuras');
 });
+test('la lista dice qué cartas están invertidas, con su género', () => {
+  const said = ['El Mago', 'La Rueda de la Fortuna', 'Los Enamorados', 'Reina de Copas', '3 de Oros'].map((x) => t.listName(x, true));
+  assert.deepEqual(said, ['El Mago Invertido', 'La Rueda de la Fortuna Invertida', 'Los Enamorados Invertidos', 'Reina de Copas Invertida', '3 de Oros Invertido']);
+  assert.equal(t.listName('El Mago'), 'El Mago');
+});

@@ -2,10 +2,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { ArcanaCard } from '../components/card-art';
-import { DeckTabs, MinorDeck } from '../components/minor-deck';
+import { DeckCard, DeckTabs, MinorDeck } from '../components/minor-deck';
+import { FormModal } from '../components/form-modal';
 import { PhotoButton } from '../components/photo-button';
 import { useTheme } from '../components/theme';
-import { Button, ConfirmButton, Screen, Slab, Txt } from '../components/ui';
+import { Spot, Tour } from '../components/tour';
+import { Button, ConfirmButton, Screen, Txt } from '../components/ui';
 import { arcanaClash, missingArcana, newId, removeArcana, reservedArcana, restoreDeck } from '../lib/model';
 import { useStore } from '../lib/store';
 import { DECK, type Arcana } from '../lib/tarot';
@@ -27,7 +29,7 @@ function ArcanaForm({ arcana, usedBy, onSave, onCancel, onDelete }: { arcana: Ar
     <TextInput style={ui.input} placeholder={label} accessibilityLabel={label} placeholderTextColor={C.dim} maxLength={maxLength} value={draft[key] ?? ''} onChangeText={(text) => edit({ [key]: text })} />
   );
   return (
-    <Slab style={ui.card}>
+    <FormModal title={arcana === NEW ? 'Nuevo arcano' : 'Editar arcano'} draft={draft} hint={draft.name.trim() ? undefined : 'Ponle nombre.'} save="Guardar" disabled={!draft.name.trim() || !!clash || reserved} onSave={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim(), reversed: draft.reversed?.trim() || undefined })} onClose={onCancel}>
       <View style={{ alignItems: 'center', gap: 12, marginBottom: 6 }}>
         <ArcanaCard arcana={draft} width={170} />
         <PhotoButton photo={draft.photo} aspect={[7, 12]} clearLabel={original ? 'Usar la original' : 'Quitar foto'} onChange={(photo) => edit({ photo })} />
@@ -39,14 +41,10 @@ function ArcanaForm({ arcana, usedBy, onSave, onCancel, onDelete }: { arcana: Ar
       {changed && <View style={{ alignItems: 'center' }}><Button quiet label="Volver al texto original" onPress={() => edit({ number: original.number, name: original.name, meaning: original.meaning, reversed: undefined })} /></View>}
       {clash && <Txt accessibilityLiveRegion="polite" >{clash.field === 'name' ? `Ya hay un arcano llamado «${clash.other.name}».` : `El número ${clash.other.number} ya es de «${clash.other.name}».`} Elige otro.</Txt>}
       {reserved && <Txt accessibilityLiveRegion="polite">Ese nombre no se puede usar. Elige otro.</Txt>}
-      <View style={{ flexDirection: 'row', marginTop: 8 }}>
-        <View style={{ flex: 1 }}><Button label="Guardar" disabled={!draft.name.trim() || !!clash || reserved} onPress={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim(), reversed: draft.reversed?.trim() || undefined })} /></View>
-        <View style={{ flex: 1 }}><Button quiet label="Cancelar" onPress={onCancel} /></View>
-      </View>
       {usedBy.length > 0 ? <Txt kind="dim">Es el arcano de {usedBy.join(', ')}. Para borrarlo, cámbialo antes en su Social Link.</Txt> : onDelete && (
         <View style={{ alignItems: 'center', marginTop: 8, paddingTop: 14, borderTopWidth: 1, borderColor: C.line }}><ConfirmButton label="Borrar arcano" onConfirm={onDelete} /></View>
       )}
-    </Slab>
+    </FormModal>
   );
 }
 
@@ -62,9 +60,18 @@ export default function Arcanos() {
     update((d) => ({ ...d, arcana: a.id === NEW.id ? [...d.arcana, { ...a, id: newId() }] : d.arcana.map((x) => (x.id === a.id ? a : x)) }));
     setOpen(null);
   };
-  if (editing)
+  if (minor)
     return (
-      <Screen back={() => setOpen(null)} title={editing === NEW ? 'Nuevo arcano' : 'Arcano'}>
+      <Screen back title="Arcanos">
+        <DeckTabs minor onChange={setMinor} />
+        <MinorDeck />
+        <Tour id="arcanos" />
+      </Screen>
+    );
+  return (
+    <Screen back title="Arcanos">
+      <DeckTabs minor={false} onChange={setMinor} />
+      {editing && (
         <ArcanaForm
           key={editing.id}
           arcana={editing}
@@ -73,31 +80,21 @@ export default function Arcanos() {
           onCancel={() => setOpen(null)}
           onDelete={editing === NEW || data.arcana.length === 1 ? undefined : () => { update((d) => removeArcana(d, editing.id)); setOpen(null); }}
         />
-      </Screen>
-    );
-  if (minor)
-    return (
-      <Screen back title="Arcanos">
-        <DeckTabs minor onChange={setMinor} />
-        <MinorDeck />
-      </Screen>
-    );
-  return (
-    <Screen back title="Arcanos">
-      <DeckTabs minor={false} onChange={setMinor} />
+      )}
       <Txt kind="dim">Los 22 arcanos mayores del Rider-Waite. Toca uno para cambiarlo, o inventa los tuyos.</Txt>
-      <View style={ui.row}>
+      <Spot id="deck-new" style={ui.row}>
         <Button label="Inventar arcano" onPress={() => setOpen(NEW.id)} />
         {missing > 0 && <Button quiet label={`Recuperar originales (${missing})`} onPress={() => update(restoreDeck)} />}
-      </View>
+      </Spot>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-        {data.arcana.map((a) => (
-          <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`Editar ${a.name}`} onPress={() => setOpen(a.id)} style={({ pressed }) => ({ width: 98, gap: 4, opacity: pressed ? 0.6 : 1 })}>
+        {data.arcana.map((a, i) => (
+          <DeckCard key={a.id} first={i === 0}><Pressable accessibilityRole="button" accessibilityLabel={`Editar ${a.name}`} onPress={() => setOpen(a.id)} style={({ pressed }) => ({ width: 98, gap: 4, opacity: pressed ? 0.6 : 1 })}>
             <ArcanaCard arcana={a} width={98} color={C.line} />
             <Txt kind="dim" style={{ textAlign: 'center' }}>{[a.number, a.name].filter(Boolean).join(' · ')}</Txt>
-          </Pressable>
+          </Pressable></DeckCard>
         ))}
       </View>
+      <Tour id="arcanos" />
     </Screen>
   );
 }

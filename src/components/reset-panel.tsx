@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { resetProgress, undoReset, type AppData } from '../lib/model';
 import { useStore } from '../lib/store';
 import { useTheme } from './theme';
+import { Spot } from './tour';
 import { Button, ConfirmButton, Slab, Txt } from './ui';
 
 export function ResetPanel() {
@@ -11,7 +12,7 @@ export function ResetPanel() {
   const count = data.log.length;
   return (
     <>
-      <Txt kind="heading">Reiniciar progreso</Txt>
+      <Spot id="start-over" style={{ gap: 14 }}><Txt kind="heading">Reiniciar progreso</Txt>
       <Slab style={ui.card}>
         <Txt kind="dim">
           Las estadísticas vuelven al rango 1 y los Social Links a su nivel base, o al 1 si son arcanos menores. Se vacía el historial, con todo lo que hayas escrito. Tus estadísticas, actividades, Social Links, arcanos y palos se quedan.
@@ -27,7 +28,7 @@ export function ResetPanel() {
             <Button quiet label="Deshacer reinicio" onPress={() => { update((d) => undoReset(d, undo)); setUndo(null); }} />
           </>
         )}
-      </Slab>
+      </Slab></Spot>
       <Txt kind="heading">Reiniciar todo</Txt>
       <Slab style={ui.card}>
         <Txt kind="dim">

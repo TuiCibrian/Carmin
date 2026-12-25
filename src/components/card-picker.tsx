@@ -12,7 +12,7 @@ export function CardModal({ title, onClose, children }: { title: string; onClose
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000D', paddingHorizontal: 12, paddingTop: top + 16, paddingBottom: bottom + 16 }}>
         <Slab edge={C.gold} style={{ flexShrink: 1, width: '100%', maxWidth: 520, alignSelf: 'center', marginHorizontal: 0, paddingVertical: 18, paddingHorizontal: 16, gap: 12 }}>
-          <Txt kind="name" accessibilityRole="header" style={{ textAlign: 'center' }}>{title}</Txt>
+          <Txt kind="name" accessibilityRole="header" style={{ flexShrink: 0, textAlign: 'center' }}>{title}</Txt>
           {children}
         </Slab>
       </View>

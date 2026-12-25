@@ -26,6 +26,13 @@ export function reversedOf(arcana: Arcana): string {
   const meaning = arcana.meaning.trim();
   return meaning ? `A su manera: ${meaning[0].toLowerCase()}${meaning.slice(1)}` : 'Su otra cara';
 }
+/** El nombre como sale en la lista de Social Links: boca abajo lo dice, con el género y el número de la carta. */
+export function listName(name: string, reversed?: boolean): string {
+  if (!reversed) return name;
+  const first = name.trim().split(/\s+/)[0].toLowerCase();
+  const end = first === 'los' ? 'os' : first === 'las' ? 'as' : ['la', 'una', 'reina'].includes(first) ? 'a' : 'o';
+  return `${name} Invertid${end}`;
+}
 export function sideName(data: AppData, side: Side): string {
   return 'card' in side ? cardName(data, side.card) : data.arcana.find((a) => a.id === side.arcana)?.name ?? 'Arcano';
 }

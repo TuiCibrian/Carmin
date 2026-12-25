@@ -7,6 +7,7 @@ import { Spot, Tour } from '../../components/tour';
 import { Button, Screen, Slab, Txt } from '../../components/ui';
 import { register, suggestion, type Outcome } from '../../lib/game';
 import { completeTask, newId, undoTask, type Activity, type Points, type Task } from '../../lib/model';
+import { useShown } from '../../lib/shown';
 import { useStore } from '../../lib/store';
 
 const NEW = 'new';
@@ -14,24 +15,22 @@ const NEW = 'new';
 export default function Registrar() {
   const { C, ui } = useTheme();
   const { data, game, update } = useStore();
-  const [result, setResult] = useState<{ outcome: Outcome; task?: Task } | null>(null);
+  const [result, show, clear] = useShown<{ outcome: Outcome; task?: Task }>();
   const [form, setForm] = useState<string | null>(null);
 
   const add = (a: Activity) => {
     const outcome = register(data, a, newId());
-    setResult({ outcome });
-    update((d) => ({ ...d, log: [outcome.entry, ...d.log] }));
+    if (show({ outcome })) update((d) => ({ ...d, log: [outcome.entry, ...d.log] }));
   };
   const complete = (task: Task) => {
     const outcome = register(data, task, task.id);
-    setResult({ outcome, task });
-    update((d) => completeTask(d, outcome.entry));
+    if (show({ outcome, task })) update((d) => completeTask(d, outcome.entry));
   };
   const undo = () => {
     if (!result) return;
     const { outcome, task } = result;
     update((d) => (task ? undoTask(d, task) : { ...d, log: d.log.filter((l) => l.id !== outcome.entry.id) }));
-    setResult(null);
+    clear();
   };
   const saveTask = (id: string | null, name: string, points: Points) => {
     const task = { id: id ?? newId(), name, points };
@@ -50,6 +49,7 @@ export default function Registrar() {
       </View>
     );
   };
+  const editing = data.tasks.find((t) => t.id === form);
   const weekly = game.weekly;
   const idea = weekly && suggestion(data, weekly.stat.id);
   const mainStat = (points: Points) => data.stats.find((s) => points[s.id] > 0);
@@ -69,34 +69,31 @@ export default function Registrar() {
       )}
       <Txt kind="heading">Actividades de una vez</Txt>
       <Txt kind="dim">Dan sus puntos al completarlas y desaparecen de la lista.</Txt>
-      {form === NEW ? (
-        <TaskForm stats={data.stats} onSave={(name, points) => saveTask(null, name, points)} onCancel={() => setForm(null)} />
-      ) : (
-        <Spot id="once" style={ui.row}>
-          <Button label="Nueva actividad de una vez" onPress={() => setForm(NEW)} />
-        </Spot>
+      {form === NEW && <TaskForm title="Nueva actividad de una vez" stats={data.stats} onSave={(name, points) => saveTask(null, name, points)} onCancel={() => setForm(null)} />}
+      {editing && (
+        <TaskForm
+          key={editing.id}
+          title="Editar actividad de una vez"
+          stats={data.stats}
+          task={editing}
+          onSave={(name, points) => saveTask(editing.id, name, points)}
+          onCancel={() => setForm(null)}
+          onDelete={() => { update((d) => ({ ...d, tasks: d.tasks.filter((x) => x.id !== editing.id) })); setForm(null); }}
+        />
       )}
-      {data.tasks.map((t) =>
-        form === t.id ? (
-          <TaskForm
-            key={t.id}
-            stats={data.stats}
-            task={t}
-            onSave={(name, points) => saveTask(t.id, name, points)}
-            onCancel={() => setForm(null)}
-            onDelete={() => { update((d) => ({ ...d, tasks: d.tasks.filter((x) => x.id !== t.id) })); setForm(null); }}
-          />
-        ) : (
-          <Slab key={t.id} edge={mainStat(t.points)?.color ?? C.line} style={ui.card}>
-            <Txt kind="name">{t.name}</Txt>
-            {rewards(t.points)}
-            <View style={ui.row}>
-              <Button label="Completar" accessibilityLabel={`Completar ${t.name}`} disabled={!mainStat(t.points)} onPress={() => complete(t)} />
-              <Button quiet label="Editar" accessibilityLabel={`Editar ${t.name}`} onPress={() => setForm(t.id)} />
-            </View>
-          </Slab>
-        ),
-      )}
+      <Spot id="once" style={ui.row}>
+        <Button label="Nueva actividad de una vez" onPress={() => setForm(NEW)} />
+      </Spot>
+      {data.tasks.map((t) => (
+        <Slab key={t.id} edge={mainStat(t.points)?.color ?? C.line} style={ui.card}>
+          <Txt kind="name">{t.name}</Txt>
+          {rewards(t.points)}
+          <View style={ui.row}>
+            <Button label="Completar" accessibilityLabel={`Completar ${t.name}`} disabled={!mainStat(t.points)} onPress={() => complete(t)} />
+            <Button quiet label="Editar" accessibilityLabel={`Editar ${t.name}`} onPress={() => setForm(t.id)} />
+          </View>
+        </Slab>
+      ))}
 
       <Txt kind="heading">Actividades</Txt>
       <Txt kind="dim">Toca lo que acabas de hacer.</Txt>
@@ -117,7 +114,7 @@ export default function Registrar() {
       })}
 
       <Tour id="registrar" />
-      {result && <Celebration key={result.outcome.entry.id} outcome={result.outcome} log={data.log} onUndo={undo} onClose={() => setResult(null)} />}
+      {result && <Celebration key={result.outcome.entry.id} outcome={result.outcome} log={data.log} onUndo={undo} onClose={clear} />}
     </Screen>
   );
 }

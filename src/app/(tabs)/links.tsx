@@ -15,6 +15,7 @@ import { SELF, UNIVERSE, WORLD } from '../../lib/dialogues';
 import { arcanaOrder, LINK_RANK, linksByArcana, newId, ownCards, type Link } from '../../lib/model';
 import { useStore } from '../../lib/store';
 import { DECK } from '../../lib/tarot';
+import { listName } from '../../lib/turns';
 
 export default function Links() {
   const { C, type, ui } = useTheme();
@@ -45,7 +46,7 @@ export default function Links() {
     const arcana = data.arcana.find((a) => a.id === link.arcana)!;
     const color = rank === LINK_RANK ? C.gold : data.stats.find((s) => s.id === link.stat)?.color ?? C.text;
     return { order: arcanaOrder(arcana), view: (
-      <Pressable key={link.id} accessibilityRole="button" accessibilityLabel={`${link.name}, ${arcana.name}, rango ${rank}, ${GLOW_WORD[glow]}`} onPress={() => router.push({ pathname: '/link/[id]', params: { id: link.id } })}>
+      <Pressable key={link.id} accessibilityRole="button" accessibilityLabel={`${link.name}, ${listName(arcana.name, link.reversed)}, rango ${rank}, ${GLOW_WORD[glow]}`} onPress={() => router.push({ pathname: '/link/[id]', params: { id: link.id } })}>
         {({ pressed }) => (
           <Slab pressed={pressed} edge={color} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
             <Glow level={glow} color={color} width={104} height={122} card={{ width: 70, height: 70 / RATIO }}>
@@ -54,7 +55,7 @@ export default function Links() {
             </Glow>
             <View style={{ flex: 1, gap: 4 }}>
               <Txt kind="name">{link.name}</Txt>
-              <Txt kind="dim">{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>
+              <Txt kind="dim">{[arcana.number, listName(arcana.name, link.reversed)].filter(Boolean).join(' · ')}</Txt>
               <Txt style={{ ...type(24), color }}>Rango {rank}</Txt>
               <Bar value={rank / LINK_RANK} color={color} height={8} />
               {rank === LINK_RANK && <Txt kind="dim">Vínculo completo</Txt>}
@@ -74,7 +75,7 @@ export default function Links() {
   return (
     <Screen title="Social Links">
       <Spot id="deck"><DeckTabs minor={false} onChange={setMinor} /></Spot>
-      {creating ? (
+      {creating && (
         <LinkForm
           onCancel={() => setCreating(false)}
           onSave={(draft) => {
@@ -84,13 +85,12 @@ export default function Links() {
             setBorn(link);
           }}
         />
-      ) : (
-        <Spot id="link-new" style={ui.row}>
-          <Button label="Nuevo Social Link" onPress={() => setCreating(true)} />
-          <Button quiet label="Arcanos" onPress={() => router.push('/arcanos')} />
-        </Spot>
       )}
-      {data.links.length === 0 && !creating && (
+      <Spot id="link-new" style={ui.row}>
+        <Button label="Nuevo Social Link" onPress={() => setCreating(true)} />
+        <Button quiet label="Arcanos" onPress={() => router.push('/arcanos')} />
+      </Spot>
+      {data.links.length === 0 && (
         <Txt>Un Social Link es alguien que te importa: un amigo, tu familia, un grupo. Los momentos juntos hacen que brille; sube de rango cuando cuentas algo que hizo avanzar la relación.</Txt>
       )}
       {[...others, ...mine].sort((a, b) => (a.order === b.order ? 0 : a.order - b.order)).map((row, i) => (i === 0 ? <Spot key="first" id="link-row">{row.view}</Spot> : row.view))}

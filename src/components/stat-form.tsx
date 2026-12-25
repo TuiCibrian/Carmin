@@ -4,9 +4,10 @@ import { isTooDark, PALETTE, readColor } from '../lib/colors';
 import { allTitles } from '../lib/game';
 import { ALL_TITLES, BASE_TITLES, freeColor, MIN_STATS, type Stat, type StatDraft } from '../lib/model';
 import { useStore } from '../lib/store';
+import { FormModal } from './form-modal';
 import { cleanNames, RankFields, suggestNames } from './rank-names';
 import { useTheme } from './theme';
-import { Button, ConfirmButton, Slab, Txt } from './ui';
+import { Button, ConfirmButton, Txt } from './ui';
 
 export function ColorPicker({ color, onChange }: { color: string; onChange: (color: string) => void }) {
   const { C, ui } = useTheme();
@@ -60,7 +61,7 @@ export function StatForm({ stat, onSave, onCancel, onDelete }: { stat?: Stat; on
   const named = names.every((n) => n.trim());
   const ready = !!name.trim() && named;
   return (
-    <Slab edge={color} style={ui.card}>
+    <FormModal title={stat ? 'Editar estadística' : 'Nueva estadística'} edge={color} draft={{ name, color, names }} hint={ready ? undefined : 'Ponle nombre a la estadística y a todos sus rangos.'} save={stat ? 'Guardar' : 'Crear estadística'} disabled={!ready} onSave={() => onSave({ name: name.trim(), color, ranks: cleanNames(names) })} onClose={onCancel}>
       <TextInput style={ui.input} placeholder="¿Cómo se llama?" accessibilityLabel="Nombre de la estadística" placeholderTextColor={C.dim} maxLength={40} value={name} onChangeText={setName} />
       <Txt>Color</Txt>
       <ColorPicker color={color} onChange={setColor} />
@@ -68,14 +69,9 @@ export function StatForm({ stat, onSave, onCancel, onDelete }: { stat?: Stat; on
       <Txt kind="dim">Arrástralos por las tres rayas para cambiar el orden.</Txt>
       <RankFields names={names} onChange={setNames} color={color} />
       {!named && <View style={ui.row}><Button quiet label="Sugerir nombres" onPress={() => setNames(suggestNames(names))} /></View>}
-      {!ready && <Txt kind="dim">Ponle nombre a la estadística y a todos sus rangos.</Txt>}
-      <View style={ui.row}>
-        <Button label={stat ? 'Guardar' : 'Crear estadística'} disabled={!ready} onPress={() => onSave({ name: name.trim(), color, ranks: cleanNames(names) })} />
-        <Button quiet label="Cancelar" onPress={onCancel} />
-      </View>
       {stat && (onDelete
         ? <><Txt kind="dim">Al borrarla se pierden también sus puntos.</Txt><ConfirmButton label="Borrar estadística" onConfirm={onDelete} /></>
         : <Txt kind="dim">No se puede borrar: hacen falta al menos {MIN_STATS}.</Txt>)}
-    </Slab>
+    </FormModal>
   );
 }

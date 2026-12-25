@@ -251,7 +251,7 @@ const wave = (v: Animated.Value, low: number, high: number, times = 1, shift = 0
 const FINE = Array.from({ length: 25 }, (_, i) => i / 24);
 
 /**
- * Lo que cuidas brilla de verdad: una luz de su color late detrás, suelta destellos y un reflejo cruza la carta.
+ * Lo que cuidas brilla de verdad: una luz tenue de su color respira detrás, asoma un destello y un reflejo leve cruza la carta.
  * Si se está apagando queda una luz débil que tiembla; apagado, nada.
  */
 export function Glow({ level, color, width, height, card, children }: { level?: 'on' | 'fading' | 'off' | null; color: string; width: number; height: number; /** Ancho y alto de la carta, si la hay: por ella pasa el reflejo. */ card?: { width: number; height: number }; children: ReactNode }) {
@@ -266,7 +266,7 @@ export function Glow({ level, color, width, height, card, children }: { level?: 
     </View>
   );
 }
-const PULSE = 3600;
+const PULSE = 7200;
 function Halo({ lit, color, width, height }: { lit: boolean; color: string; width: number; height: number }) {
   const { theme } = useTheme();
   const id = `halo${useId().replace(/\W/g, '')}`;
@@ -280,13 +280,13 @@ function Halo({ lit, color, width, height }: { lit: boolean; color: string; widt
   return (
     <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
       {/* La vela: dos ritmos a la vez para que el temblor no parezca un latido. */}
-      <View style={center}><View style={tall(size)}><Animated.View style={lit ? { opacity: wave(v, 0.7, 1, 2), transform: [{ scale: wave(v, 0.9, 1.08, 2) }] } : { opacity: Animated.multiply(wave(v, 0.25, 0.6, 5), wave(v, 0.6, 1, 2, 0.3)) }}>
+      <View style={center}><View style={tall(size)}><Animated.View style={lit ? { opacity: wave(v, 0.4, 0.55, 2), transform: [{ scale: wave(v, 0.97, 1.02, 2) }] } : { opacity: Animated.multiply(wave(v, 0.18, 0.3, 5), wave(v, 0.7, 1, 2, 0.3)) }}>
         <Svg width={size} height={size} viewBox="0 0 100 100"><Defs><RadialGradient id={id} cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={color} stopOpacity={0.95} /><Stop offset="0.5" stopColor={color} stopOpacity={0.55} /><Stop offset="1" stopColor={color} stopOpacity={0} /></RadialGradient></Defs><Circle cx={50} cy={50} r={50} fill={`url(#${id})`} /></Svg>
       </Animated.View></View></View>
       {lit && <View style={center}><View style={tall(shape)}>{theme.id === 'marea'
         // En Marea la luz se abre en ondas.
-        ? <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.95, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.4] }) }] }}><Svg width={shape} height={shape} viewBox="0 0 100 100">{draw(color)}</Svg></Animated.View>
-        : <Animated.View style={{ opacity: theme.id === 'sintonia' ? wave(v, 0.5, 1, 6) : 0.95, transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${turn}deg`] }) }, { scale: wave(v, 0.94, 1.08, 2) }] }}><Svg width={shape} height={shape} viewBox="0 0 100 100">{draw(color)}</Svg></Animated.View>}</View></View>}
+        ? <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.3, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.2] }) }] }}><Svg width={shape} height={shape} viewBox="0 0 100 100">{draw(color)}</Svg></Animated.View>
+        : <Animated.View style={{ opacity: theme.id === 'sintonia' ? wave(v, 0.16, 0.26, 4) : 0.2, transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${turn}deg`] }) }, { scale: wave(v, 0.98, 1.02, 2) }] }}><Svg width={shape} height={shape} viewBox="0 0 100 100">{draw(color)}</Svg></Animated.View>}</View></View>}
     </View>
   );
 }
@@ -297,13 +297,13 @@ function Sparkle({ color, width, height, card }: { color: string; width: number;
     <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
       {card && (
         <View style={{ position: 'absolute', width: card.width, height: card.height, overflow: 'hidden', borderRadius: theme.id === 'sintonia' ? card.width * 0.12 : 0 }}>
-          <Animated.View style={{ position: 'absolute', top: -card.height * 0.2, width: card.width * 0.42, height: card.height * 1.4, backgroundColor: '#FFFFFF', opacity: 0.5, transform: [{ translateX: v.interpolate({ inputRange: [0, 0.3, 0.62, 1], outputRange: [-card.width, -card.width, card.width * 1.6, card.width * 1.6] }) }, { rotate: '18deg' }] }} />
+          <Animated.View style={{ position: 'absolute', top: -card.height * 0.2, width: card.width * 0.42, height: card.height * 1.4, backgroundColor: '#FFFFFF', opacity: 0.14, transform: [{ translateX: v.interpolate({ inputRange: [0, 0.3, 0.62, 1], outputRange: [-card.width, -card.width, card.width * 1.6, card.width * 1.6] }) }, { rotate: '18deg' }] }} />
         </View>
       )}
-      {[[0.02, 0.1], [0.98, 0.24], [0.1, 0.94]].map(([x, y], i) => {
-        const size = Math.max(16, width * 0.2);
+      {[[0.98, 0.2]].map(([x, y], i) => {
+        const size = Math.max(11, width * 0.12);
         return (
-          <Animated.View key={i} style={{ position: 'absolute', left: width * x - size / 2, top: height * y - size / 2, opacity: wave(v, 0, 1, 2, i / 3), transform: [{ scale: wave(v, 0.4, 1.25, 2, i / 3) }, { rotate: `${i * 24 - 20}deg` }] }}>
+          <Animated.View key={i} style={{ position: 'absolute', left: width * x - size / 2, top: height * y - size / 2, opacity: wave(v, 0, 0.5, 2, i / 3), transform: [{ scale: wave(v, 0.7, 1, 2, i / 3) }, { rotate: `${i * 24 - 20}deg` }] }}>
             <Svg width={size} height={size} viewBox="0 0 20 20">{theme.id === 'golpe' || theme.id === 'sintonia' ? <Path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8Z" fill={i % 2 ? color : '#FFFFFF'} /> : BIT[theme.id].draw(i, i % 2 ? color : '#FFFFFF')}</Svg>
           </Animated.View>
         );

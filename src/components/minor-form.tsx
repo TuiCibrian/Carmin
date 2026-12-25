@@ -3,11 +3,12 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { allSuits, cardId, cardMeaning, cardName, freeCards, readCard, type Minor } from '../lib/minor';
 import { useStore } from '../lib/store';
 import { Portrait } from './card-art';
+import { FormModal } from './form-modal';
 import { MinorCard } from './minor-card';
 import { SuitPicker } from './minor-deck';
 import { PhotoButton } from './photo-button';
 import { useTheme } from './theme';
-import { Button, Slab, Txt } from './ui';
+import { Txt } from './ui';
 
 export type MinorDraft = Pick<Minor, 'name' | 'card' | 'photo'>;
 
@@ -24,7 +25,7 @@ export function MinorForm({ minor, onSave, onCancel }: { minor?: Minor; onSave: 
   const [picked, setCard] = useState(minor?.card);
   const card = picked && free.includes(picked) ? picked : free.at(0);
   return (
-    <Slab style={ui.card}>
+    <FormModal title={minor ? 'Editar Social Link' : 'Nuevo Social Link'} draft={{ name, photo, picked, suit }} hint={name.trim() ? undefined : 'Ponle nombre.'} save={minor ? 'Guardar' : 'Crear Social Link'} disabled={!name.trim() || !card} onSave={() => card && onSave({ name: name.trim(), card, photo })} onClose={onCancel}>
       <TextInput style={ui.input} placeholder="¿Quién es?" accessibilityLabel="Nombre de la persona o grupo" placeholderTextColor={C.dim} value={name} onChangeText={setName} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Portrait name={name} photo={photo} size={84} />
@@ -41,11 +42,6 @@ export function MinorForm({ minor, onSave, onCancel }: { minor?: Minor; onSave: 
           </Pressable>
         ))}
       </ScrollView></>}
-      {!name.trim() && <Txt kind="dim">Ponle nombre.</Txt>}
-      <View style={ui.row}>
-        <Button label={minor ? 'Guardar' : 'Crear Social Link'} disabled={!name.trim() || !card} onPress={() => card && onSave({ name: name.trim(), card, photo })} />
-        <Button quiet label="Cancelar" onPress={onCancel} />
-      </View>
-    </Slab>
+    </FormModal>
   );
 }

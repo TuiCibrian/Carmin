@@ -283,7 +283,7 @@ function OldTv({ delay, k }: { delay: number; k: number }) {
 }
 
 /** Un Social Link sube de rango: la carta cae y se da la vuelta. En el 10 gira más y se corona de estrellas. */
-function LinkUp({ gain, story, first, onNext, onUndo }: { gain: LinkGain; story?: string; /** Acaba de nacer: presenta su arcano. Si empieza en el 10, se corona igual. */ first?: boolean; onNext: () => void; onUndo?: () => void }) {
+function LinkUp({ gain, first, onNext, onUndo }: { gain: LinkGain; /** Acaba de nacer: presenta su arcano. Si empieza en el 10, se corona igual. */ first?: boolean; onNext: () => void; onUndo?: () => void }) {
   const { data } = useStore();
   const { theme, C, ui } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -341,11 +341,10 @@ function LinkUp({ gain, story, first, onNext, onUndo }: { gain: LinkGain; story?
             {!!arcana.meaning && <Txt style={{ textAlign: 'center' }}>{arcana.meaning}</Txt>}
           </Slab>
         )}
-        {(full || !!story) && (
+        {full && (
           <Slab style={ui.card}>
             {first && arcana && <Txt kind="name" style={{ textAlign: 'center' }}>{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>}
-            {full && <Txt style={{ textAlign: 'center' }}>Vínculo completo. {arcana && farewell(arcana, link.reversed)}</Txt>}
-            {!!story && <Txt style={{ textAlign: 'center' }}>«{story}»</Txt>}
+            <Txt style={{ textAlign: 'center' }}>Vínculo completo. {arcana && farewell(arcana, link.reversed)}</Txt>
           </Slab>
         )}
         <View style={[ui.row, { justifyContent: 'center' }]}>
@@ -603,7 +602,7 @@ export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcom
           </Slab>
         </ScrollView>
       ) : (
-        screen === 'link' ? <LinkUp gain={link!} story={entry.memory} onNext={next} onUndo={onUndo} />
+        screen === 'link' ? <LinkUp gain={link!} onNext={next} onUndo={onUndo} />
         : screen === 'talk' ? <Oath key={step} dim verses={oath} onNext={next} />
         : screen === 'gift' ? <Oath key={step} verses={FINALE_VERSES[finale!]} onNext={next} />
         : screen === 'finale' ? <FinaleScreen key={step} card={finale!} onNext={next} />

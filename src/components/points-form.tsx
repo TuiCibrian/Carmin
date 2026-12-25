@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { EVENT_POINTS, EVENT_STATS, MAX_AFFINITY, MAX_POINTS, type Points, type Stat, type Task } from '../lib/model';
 import type { LinkEvent } from '../lib/game';
+import { FormModal } from './form-modal';
 import { useTheme } from './theme';
-import { Button, ConfirmButton, Slab, Txt } from './ui';
+import { Button, ConfirmButton, Txt } from './ui';
 
 /** Un contador de 0 a `max` por cada estadística. Con `limit`, solo esas pueden tener puntos a la vez. */
 export function PointsPicker({ stats, points, max = MAX_POINTS, limit = Infinity, onStep }: { stats: Stat[]; points: Points; max?: number; limit?: number; onStep: (statId: string, by: number) => void }) {
@@ -24,8 +25,9 @@ export function PointsPicker({ stats, points, max = MAX_POINTS, limit = Infinity
   });
 }
 
-/** Crea o edita una actividad de una vez. Nada se guarda hasta pulsar el botón. */
-export function TaskForm({ stats, task, onSave, onCancel, onDelete }: {
+/** Crea o edita una actividad, de las de siempre o de una vez. Nada se guarda hasta pulsar el botón. */
+export function TaskForm({ title, stats, task, onSave, onCancel, onDelete }: {
+  title: string;
   stats: Stat[];
   task?: Task;
   onSave: (name: string, points: Points) => void;
@@ -37,20 +39,15 @@ export function TaskForm({ stats, task, onSave, onCancel, onDelete }: {
   const [points, setPoints] = useState<Points>(task?.points ?? {});
   const ready = !!name.trim() && stats.some((s) => points[s.id] > 0);
   return (
-    <Slab style={ui.card}>
-      <TextInput style={ui.input} placeholder="¿Qué tienes que hacer?" accessibilityLabel="Nombre de la actividad" placeholderTextColor={C.dim} value={name} onChangeText={setName} />
+    <FormModal title={title} draft={{ name, points }} hint={ready ? undefined : 'Ponle nombre y al menos un punto.'} save={task ? 'Guardar' : 'Crear actividad'} disabled={!ready} onSave={() => onSave(name.trim(), points)} onClose={onCancel}>
+      <TextInput style={ui.input} placeholder="¿Cómo se llama?" accessibilityLabel="Nombre de la actividad" placeholderTextColor={C.dim} value={name} onChangeText={setName} />
       <PointsPicker
         stats={stats}
         points={points}
         onStep={(id, by) => setPoints((p) => ({ ...p, [id]: Math.min(MAX_POINTS, Math.max(0, (p[id] ?? 0) + by)) }))}
       />
-      {!ready && <Txt kind="dim">Ponle nombre y al menos un punto.</Txt>}
-      <View style={ui.row}>
-        <Button label={task ? 'Guardar' : 'Crear actividad'} disabled={!ready} onPress={() => onSave(name.trim(), points)} />
-        <Button quiet label="Cancelar" onPress={onCancel} />
-      </View>
       {onDelete && <ConfirmButton label="Borrar actividad" onConfirm={onDelete} />}
-    </Slab>
+    </FormModal>
   );
 }
 
@@ -67,7 +64,7 @@ export function EventForm({ stats, points: start, onSave, onCancel }: {
   const [affinity, setAffinity] = useState(1);
   const [points, setPoints] = useState(start);
   return (
-    <Slab style={ui.card}>
+    <FormModal title="Evento personalizado" draft={{ name, affinity, points }} hint={name.trim() ? undefined : 'Ponle nombre.'} save="Registrar evento" disabled={!name.trim()} onSave={() => onSave({ name: name.trim(), affinity, points: Object.fromEntries(Object.entries(points).filter(([, n]) => n > 0)) })} onClose={onCancel}>
       <TextInput style={ui.input} placeholder="¿Qué hicieron?" accessibilityLabel="Nombre del evento" placeholderTextColor={C.dim} value={name} onChangeText={setName} />
       <Txt>¿Cuánto brillo da?</Txt>
       <View style={ui.row}>
@@ -84,11 +81,6 @@ export function EventForm({ stats, points: start, onSave, onCancel }: {
         limit={EVENT_STATS}
         onStep={(id, by) => setPoints((p) => ({ ...p, [id]: Math.min(EVENT_POINTS, Math.max(0, (p[id] ?? 0) + by)) }))}
       />
-      {!name.trim() && <Txt kind="dim">Ponle nombre.</Txt>}
-      <View style={ui.row}>
-        <Button label="Registrar evento" disabled={!name.trim()} onPress={() => onSave({ name: name.trim(), affinity, points: Object.fromEntries(Object.entries(points).filter(([, n]) => n > 0)) })} />
-        <Button quiet label="Cancelar" onPress={onCancel} />
-      </View>
-    </Slab>
+    </FormModal>
   );
 }
