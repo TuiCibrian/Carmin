@@ -52,7 +52,7 @@ function Art({ card }: { card: CardId }) {
     );
     case 'arcana': return (
       <View style={{ ...ROW, gap: 0 }}>
-        {[<ArcanaCard key="a" arcana={DECK[0]} width={78} color={C.gold} />, <ArcanaCard key="b" arcana={DECK[18]} width={78} color={C.gold} />, <MinorCard key="c" card="copas-3" width={66} />, <MinorCard key="d" card="espadas-14" width={66} />].map((view, i) => (
+        {[<ArcanaCard key="a" arcana={DECK[0]} width={78} color={C.gold} />, <ArcanaCard key="b" arcana={DECK[18]} width={78} color={C.gold} reversed />, <MinorCard key="c" card="copas-3" width={66} />, <MinorCard key="d" card="espadas-14" width={66} />].map((view, i) => (
           <View key={i} style={{ marginLeft: i ? -14 : 0, transform: [{ rotate: `${(i - 1.5) * 6}deg` }, { translateY: i === 0 || i === 3 ? 8 : 0 }] }}>{view}</View>
         ))}
       </View>

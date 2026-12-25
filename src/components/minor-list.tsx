@@ -38,7 +38,7 @@ export function MinorList() {
               {({ pressed }) => (
                 <Slab pressed={pressed} edge={color} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
                   <View style={{ width: 86, height: 102 }}>
-                    <MinorCard card={m.card} width={58} color={color} />
+                    <MinorCard card={m.card} width={58} color={color} reversed={m.reversed} />
                     <View style={{ position: 'absolute', right: 0, bottom: 0 }}><Portrait name={m.name} photo={m.photo} size={52} color={color} /></View>
                   </View>
                   <View style={{ flex: 1, gap: 4 }}>

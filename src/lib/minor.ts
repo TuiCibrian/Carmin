@@ -3,7 +3,7 @@ import type { AppData, LogEntry } from './model';
 /** Un palo de los arcanos menores. Los inventados se guardan; los cuatro de siempre, no. */
 export type Suit = { id: string; name: string; /** Dibujo de sus cartas, de SYMBOLS. */ symbol: string; color: string };
 /** Alguien con un arcano menor. No cuenta para ninguna meta, y su nivel sale del historial. */
-export type Minor = { id: string; name: string; /** Palo y número: «copas-3». */ card: string; photo?: string; createdAt: number };
+export type Minor = { id: string; name: string; /** Palo y número: «copas-3». */ card: string; photo?: string; createdAt: number; /** Boca abajo. */ reversed?: true; /** Niveles que suma o resta haber cambiado de carta. */ shift?: number; /** Lo que tenía como arcano mayor, por si vuelve. */ past?: { rank: number; base: number; stat?: string } };
 
 /** Hasta aquí llega un arcano menor. La app no lo anuncia: solo se ve el nivel que ya se tiene. */
 export const MINOR_LEVEL = 5;
@@ -30,6 +30,20 @@ export function cardName(data: AppData, card: string): string {
   return read ? `${CARDS[read.n - 1]} de ${read.suit.name}` : 'Carta';
 }
 
+/** Significado tradicional de cada carta, del as al rey. */
+const MEANINGS: Record<string, string[]> = {
+  bastos: ['Chispa e inspiración', 'Planes y decisiones', 'Expansión y visión de futuro', 'Celebración y hogar', 'Competencia y roces', 'Victoria y reconocimiento', 'Defender lo propio', 'Rapidez y noticias', 'Resistencia', 'Carga y responsabilidad', 'Entusiasmo por descubrir', 'Aventura e impulso', 'Calidez y confianza', 'Liderazgo y visión'],
+  copas: ['Amor que empieza', 'Unión y complicidad', 'Amistad y alegría compartida', 'Desgana y reflexión', 'Pérdida y duelo', 'Nostalgia y recuerdos', 'Ilusiones y opciones', 'Dejar atrás y seguir', 'Deseos cumplidos', 'Felicidad en familia', 'Ternura e imaginación', 'Romance e ideales', 'Empatía e intuición', 'Calma en las emociones'],
+  espadas: ['Claridad y verdad', 'Duda e indecisión', 'Corazón roto', 'Descanso y recuperación', 'Conflicto y derrota', 'Transición y alivio', 'Astucia y secretos', 'Sentirse sin salida', 'Angustia y desvelo', 'Un final doloroso', 'Curiosidad y mente alerta', 'Decisión y prisa', 'Franqueza e independencia', 'Razón y autoridad'],
+  oros: ['Oportunidad y prosperidad', 'Equilibrio entre muchas cosas', 'Trabajo en equipo', 'Ahorro y control', 'Carencia y dificultades', 'Generosidad', 'Paciencia y cosecha', 'Oficio y dedicación', 'Disfrutar de lo logrado', 'Herencia y estabilidad', 'Aprendizaje y ambición', 'Constancia', 'Cuidado y sentido práctico', 'Éxito y seguridad'],
+};
+/** En un palo inventado, lo que suele significar cada número en cualquier palo. */
+const ANY_SUIT = ['Un comienzo', 'Encuentro', 'Crecimiento', 'Estabilidad', 'Cambio y conflicto', 'Armonía', 'Búsqueda y reflexión', 'Movimiento y fuerza', 'Casi en la meta', 'Cierre de un ciclo', 'Curiosidad', 'Acción', 'Cuidado', 'Maestría'];
+export function cardMeaning(data: AppData, card: string): string {
+  const read = readCard(allSuits(data), card);
+  return read ? (MEANINGS[read.suit.id] ?? ANY_SUIT)[read.n - 1] : '';
+}
+
 /** Cada carta es de una sola persona. */
 export function freeCards(data: AppData, suit: string, minorId?: string): number[] {
   return CARDS.map((_, i) => i + 1).filter((n) => !data.minors.some((m) => m.card === cardId(suit, n) && m.id !== minorId));
@@ -43,9 +57,11 @@ export function minorsByCard(data: AppData): Minor[] {
 
 /** Su nivel es 1 más los avances registrados, que se devuelven del más antiguo al más nuevo. */
 export function minorView(data: AppData, id: string): { level: number; ups: { level: number; entry: LogEntry }[] } {
+  const start = 1 + (data.minors.find((k) => k.id === id)?.shift ?? 0);
+  const at = (n: number) => Math.min(MINOR_LEVEL, Math.max(1, start + n));
   const ups = data.log.filter((l) => l.minor === id).reverse().sort((a, b) => a.at - b.at)
-    .map((entry, i) => ({ level: Math.min(MINOR_LEVEL, i + 2), entry }));
-  return { level: Math.min(MINOR_LEVEL, 1 + ups.length), ups };
+    .map((entry, i) => ({ level: at(i + 1), entry }));
+  return { level: at(ups.length), ups };
 }
 /** Al llegar al tope se cierra: un toque de más no añade nada. */
 export function addRaise(data: AppData, entry: LogEntry): AppData {

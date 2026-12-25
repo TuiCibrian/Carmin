@@ -9,11 +9,13 @@ export type Activity = { id: string; name: string; points: Points };
 /** Actividad de una vez: al completarla pasa al historial y deja de estar pendiente. */
 export type Task = Activity;
 /** Guarda una copia del nombre y los puntos: editar una actividad no altera el pasado. */
-export type LogEntry = { id: string; at: number; name: string; points: Points; /** Estadística que recibió el punto extra de la semana. */ bonus?: string; /** Con él quedó todo al máximo: carta que te llevaste. */ finale?: Finale; /** Persona con arcano menor a la que sube un nivel. */ minor?: string } & Partial<Moment>;
+export type LogEntry = { id: string; at: number; name: string; points: Points; /** Estadística que recibió el punto extra de la semana. */ bonus?: string; /** Con él quedó todo al máximo: carta que te llevaste. */ finale?: Finale; /** Persona con arcano menor a la que sube un nivel. */ minor?: string; /** Giro o cambio de la carta de alguien. */ turn?: Turn } & Partial<Moment>;
+/** Una carta que se invierte, se endereza o cambia. Los nombres se guardan como eran ese día. */
+export type Turn = { who: string; kind: 'invert' | 'restore' | 'change'; from: string; to: string; /** Rango o nivel con el que quedó. */ rank?: number; major?: boolean };
 /** Lo que un registro aporta a un Social Link. */
 export type Moment = { link: string; affinity: number; /** Lo que pasó, contado por ti. */ memory: string; /** Marca un avance: sube un rango. */ up: true };
 /** Una persona o un grupo. Su rango es el nivel base más los avances del historial. */
-export type Link = { id: string; name: string; arcana: string; /** Rango con el que empieza. */ base: number; /** Estadística que sube al verse; puede no haber ninguna. */ stat?: string; photo?: string; createdAt: number };
+export type Link = { id: string; name: string; arcana: string; /** Rango con el que empieza. */ base: number; /** Estadística que sube al verse; puede no haber ninguna. */ stat?: string; photo?: string; createdAt: number; /** Boca abajo. */ reversed?: true; /** Rangos que suma o resta haber pasado por un arcano menor. */ shift?: number };
 /** Rastro de una estadística borrada: hace falta para que los rangos ya ganados no cambien. */
 export type RemovedStat = { id: string; createdAt?: number; removedAt: number };
 export type AppData = {
@@ -127,13 +129,15 @@ export function addMoment(data: AppData, entry: LogEntry): AppData {
 export function setMemory(data: AppData, entryId: string, memory: string): AppData {
   return { ...data, log: data.log.map((l) => (l.id === entryId ? { ...l, memory: memory.trim() || undefined } : l)) };
 }
-const forget = ({ link: _link, minor: _minor, affinity: _affinity, memory: _memory, up: _up, ...rest }: LogEntry): LogEntry => rest;
+const forget = ({ link: _link, minor: _minor, affinity: _affinity, memory: _memory, up: _up, turn: _turn, ...rest }: LogEntry): LogEntry => rest;
+const isAbout = (l: LogEntry, id: string) => l.link === id || l.minor === id || l.turn?.who === id;
+const forgetAll = (log: LogEntry[], id: string) => log.map((l) => (isAbout(l, id) ? forget(l) : l));
 /** Quita a la persona y sus recuerdos. Los puntos ganados juntos se quedan. */
 export function removeLink(data: AppData, id: string): AppData {
-  return { ...data, links: data.links.filter((k) => k.id !== id), log: data.log.map((l) => (l.link === id ? forget(l) : l)) };
+  return { ...data, links: data.links.filter((k) => k.id !== id), log: forgetAll(data.log, id) };
 }
 export function removeMinor(data: AppData, id: string): AppData {
-  return { ...data, minors: data.minors.filter((k) => k.id !== id), log: data.log.map((l) => (l.minor === id ? forget(l) : l)) };
+  return { ...data, minors: data.minors.filter((k) => k.id !== id), log: forgetAll(data.log, id) };
 }
 /** Un arcano en uso no se puede borrar, y siempre queda al menos uno. */
 export function removeArcana(data: AppData, id: string): AppData {
@@ -196,15 +200,24 @@ export function photoIds(data: AppData): string[] {
 }
 
 export function resetProgress(data: AppData): AppData {
-  return { ...data, log: [], removed: [], adaptiveFrom: 0 };
+  // Lo que se ganó o perdió al cambiar de carta también es progreso.
+  return {
+    ...data, log: [], removed: [], adaptiveFrom: 0,
+    links: data.links.map((k) => (k.shift ? { ...k, shift: undefined } : k)),
+    minors: data.minors.map((k) => (k.shift || k.past ? { ...k, shift: undefined, past: k.past && { ...k.past, rank: k.past.base } } : k)),
+  };
 }
 
 /** Deshace un reinicio sin perder ni duplicar lo registrado después. */
 export function undoReset(data: AppData, previous: AppData): AppData {
   const merge = <T extends { id: string }>(now: T[], old: T[]) => [...now, ...old.filter((o) => !now.some((n) => n.id === o.id))];
+  const alive = new Set([...data.links, ...data.minors].map((k) => k.id));
+  const gone = (l: LogEntry) => [l.link, l.minor, l.turn?.who].some((id) => id && !alive.has(id));
   return {
     ...data,
-    log: merge(data.log, previous.log).map((l) => ((l.link && !data.links.some((k) => k.id === l.link)) || (l.minor && !data.minors.some((k) => k.id === l.minor)) ? forget(l) : l)),
+    links: data.links.map((k) => { const old = previous.links.find((x) => x.id === k.id); return old?.shift ? { ...k, shift: old.shift } : k; }),
+    minors: data.minors.map((k) => { const old = previous.minors.find((x) => x.id === k.id); return old?.shift || old?.past ? { ...k, shift: old.shift, past: old.past } : k; }),
+    log: merge(data.log, previous.log).map((l) => (gone(l) ? forget(l) : l)),
     removed: merge(data.removed, previous.removed),
     adaptiveFrom: previous.adaptiveFrom,
   };
@@ -244,6 +257,9 @@ const isMaybeText = (v: unknown) => v === undefined || isText(v);
 const isPoints = (v: unknown, max = MAX_POINTS) => isObject(v) && Object.values(v).every((n) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max);
 const isTime = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 8.64e15; // el máximo que admite Date
 const isMaybeTime = (v: unknown) => v === undefined || isTime(v);
+const isRank = (v: unknown) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= LINK_RANK;
+const isTurned = (k: Record<string, unknown>) => (k.reversed === undefined || k.reversed === true) && (k.shift === undefined || Number.isInteger(k.shift));
+const isTurn = (t: unknown) => t === undefined || (isObject(t) && isText(t.who) && ['invert', 'restore', 'change'].includes(t.kind as string) && isText(t.from) && isText(t.to) && (t.rank === undefined || isRank(t.rank)) && (t.major === undefined || typeof t.major === 'boolean'));
 const uniqueIds = (list: { id: string }[]) => new Set(list.map((x) => x.id)).size === list.length;
 
 /** Valida a fondo: también lee copias de seguridad, que pueden venir de cualquier archivo. */
@@ -302,15 +318,16 @@ function checkData(d: unknown): AppData {
     Array.isArray(d.activities) && d.activities.every((a) => isObject(a) && isText(a.id) && isText(a.name) && isPoints(a.points)) &&
     Array.isArray(d.tasks) && d.tasks.every((t) => isObject(t) && isText(t.id) && isText(t.name) && isPoints(t.points)) &&
     Array.isArray(d.log) && d.log.every((l) => isObject(l) && isText(l.id) && isText(l.name) && isTime(l.at) && isPoints(l.points, MAX_POINTS + 1) &&
-      isMaybeText(l.bonus) && (l.finale === undefined || l.finale === 'world' || l.finale === 'universe') && isMaybeText(l.link) && isMaybeText(l.minor) && isMaybeText(l.memory) && (l.up === undefined || l.up === true) &&
+      isMaybeText(l.bonus) && (l.finale === undefined || l.finale === 'world' || l.finale === 'universe') && isMaybeText(l.link) && isMaybeText(l.minor) && isMaybeText(l.memory) && isTurn(l.turn) && (l.up === undefined || l.up === true) &&
       (l.affinity === undefined || (Number.isInteger(l.affinity) && (l.affinity as number) >= 0 && (l.affinity as number) <= MAX_AFFINITY))) &&
     Array.isArray(d.arcana) && d.arcana.length > 0 && d.arcana.every((a) => isObject(a) && isText(a.id) && isText(a.name) &&
-      typeof a.number === 'string' && typeof a.meaning === 'string' && isMaybeText(a.photo)) &&
-    Array.isArray(d.links) && d.links.every((k) => isObject(k) && isText(k.id) && isText(k.name) && isMaybeText(k.stat) && isMaybeText(k.photo) &&
+      typeof a.number === 'string' && typeof a.meaning === 'string' && isMaybeText(a.photo) && isMaybeText(a.reversed)) &&
+    Array.isArray(d.links) && d.links.every((k) => isObject(k) && isText(k.id) && isText(k.name) && isMaybeText(k.stat) && isMaybeText(k.photo) && isTurned(k) &&
       (k.base === undefined || (Number.isInteger(k.base) && (k.base as number) >= 1 && (k.base as number) <= LINK_RANK)) &&
       isTime(k.createdAt) && (d.arcana as Arcana[]).some((a) => a.id === k.arcana)) &&
     Array.isArray(d.suits) && d.suits.every((s) => isObject(s) && isText(s.id) && isText(s.name) && isText(s.symbol) && isText(s.color) && /^#[0-9a-f]{6}$/i.test(s.color)) &&
-    Array.isArray(d.minors) && d.minors.every((k) => isObject(k) && isText(k.id) && isText(k.name) && isMaybeText(k.photo) && isTime(k.createdAt) &&
+    Array.isArray(d.minors) && d.minors.every((k) => isObject(k) && isText(k.id) && isText(k.name) && isMaybeText(k.photo) && isTime(k.createdAt) && isTurned(k) &&
+      (k.past === undefined || (isObject(k.past) && isRank(k.past.rank) && isRank(k.past.base) && isMaybeText(k.past.stat))) &&
       isText(k.card) && readCard(allSuits(d as unknown as AppData), k.card)) &&
     isObject(d.cardPhotos) && Object.values(d.cardPhotos).every(isText) &&
     uniqueIds(d.links) && uniqueIds(d.arcana) && uniqueIds(d.minors) && uniqueIds(allSuits(d as unknown as AppData)) &&

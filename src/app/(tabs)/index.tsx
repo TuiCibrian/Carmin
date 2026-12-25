@@ -5,11 +5,10 @@ import { useTheme } from '../../components/theme';
 import { Spot, Tour } from '../../components/tour';
 import { Badge, Bar, Button, Screen, Slab, Txt } from '../../components/ui';
 import { WebNotices } from '../../components/web-app';
-import { titleFor, type Glow, type StatView } from '../../lib/game';
+import { titleFor, type StatView } from '../../lib/game';
 import { BASE_TITLES } from '../../lib/model';
 import { useStore } from '../../lib/store';
 
-const GLOW: Record<Glow, string> = { on: '✦ Brilla', fading: '✧ Se está apagando', off: 'Apagada: una actividad la reenciende' };
 
 function difficulty({ adjust }: StatView): string | null {
   if (adjust > 0) return `Cuesta un ${adjust} % más: iba por delante`;
@@ -42,7 +41,6 @@ export default function Stats() {
       {stats.map((view, i) => {
         const { stat: s, rank, ratio, remaining, glow } = view;
         const note = difficulty(view);
-        const lit = glow === 'on';
         const row = (
           <Slab key={s.id} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }]}>
             <Badge rank={rank} color={s.color} glow={glow} label={`Rango ${rank} de ${cap}`} />
@@ -54,7 +52,6 @@ export default function Stats() {
               <Bar value={ratio} color={s.color} />
               <Txt kind="dim">{remaining ? `Faltan ${remaining} para el rango ${rank + 1}` : 'Rango máximo'}</Txt>
               {note && <Txt kind="dim">{note}</Txt>}
-              {glow && <Txt kind="dim" style={lit && { color: s.color }}>{GLOW[glow]}</Txt>}
             </View>
           </Slab>
         );

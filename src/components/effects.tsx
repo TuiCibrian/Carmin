@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, G, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { burst, scrap } from '../lib/shapes';
 import type { ThemeId } from '../lib/themes';
 import { TV_BARS } from './skin';
@@ -200,6 +201,130 @@ export function Flurry({ count, colors }: { count: number; colors: string[] }) {
     <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden' }]}>
       {Array.from({ length: count }, (_, i) => <Bit key={i} i={i} color={colors[i % colors.length]} width={width} height={height} />)}
     </View>
+  );
+}
+
+type Key = readonly [number, number];
+/** Recorre una lista de [momento, valor] suavizando cada tramo. Dos momentos casi iguales son un salto. */
+export function track(v: Animated.Value, keys: readonly Key[], unit?: 'deg') {
+  const at: number[] = [], out: number[] = [];
+  keys.forEach(([t, x], i) => {
+    const [t0, x0] = keys[i - 1] ?? [t, x];
+    if (i && t - t0 > 0.02 && x !== x0) for (const k of [0.2, 0.4, 0.6, 0.8]) { at.push(t0 + (t - t0) * k); out.push(x0 + (x - x0) * k * k * (3 - 2 * k)); }
+    at.push(t); out.push(x);
+  });
+  return unit ? v.interpolate({ inputRange: at, outputRange: out.map((x) => `${x}deg`) }) : v.interpolate({ inputRange: at, outputRange: out });
+}
+
+type Keys = readonly Key[];
+/** Un gesto entero, de 0 a 1. Los desplazamientos van en alturas de carta. */
+export type Gesture = { ms: number; r?: Keys; x?: Keys; y?: Keys; s?: Keys; sx?: Keys; sy?: Keys; o?: Keys };
+
+/** Mueve la carta. Todo sale de un solo reloj, para que con «reducir movimiento» quede en su postura final. */
+export function Play({ gesture, delay, height, children }: { gesture: Gesture; delay: number; height: number; children: ReactNode }) {
+  const v = useEntrance(delay, gesture.ms, Easing.linear);
+  const go = (keys: Keys | undefined, rest: number, k = 1) => track(v, (keys ?? [[0, rest], [1, rest]]).map(([t, x]) => [t, x * k] as const));
+  return (
+    <Animated.View style={{ opacity: go(gesture.o, 1), transform: [{ translateX: go(gesture.x, 0, height) }, { translateY: go(gesture.y, 0, height) }, { scaleX: go(gesture.sx, 1) }, { scaleY: go(gesture.sy, 1) }, { scale: go(gesture.s, 1) }, { rotate: track(v, gesture.r ?? [[0, 0], [1, 0]], 'deg') }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Una luz fría cae sobre la carta al invertirse y se retira al enderezarse. Al terminar, la carta queda como es. */
+export function Chill({ delay, ms, width, height, leaving }: { delay: number; ms: number; width: number; height: number; leaving: boolean }) {
+  const { theme } = useTheme();
+  const v = useEntrance(delay, ms + 900, Easing.linear);
+  return <Animated.View style={{ position: 'absolute', pointerEvents: 'none', width, height, borderRadius: theme.id === 'sintonia' ? width * 0.12 : 0, backgroundColor: '#16204F', opacity: track(v, leaving ? [[0, 0.45], [0.3, 0.45], [0.7, 0], [1, 0]] : [[0, 0], [0.35, 0.5], [0.7, 0.45], [1, 0]]) }} />;
+}
+
+/** Forma de la luz en cada tema, en un cuadro de 100 × 100, y cuánto gira por vuelta: lo justo para que encaje al repetirse. */
+const LIGHT: Record<ThemeId, { turn: number; draw: (color: string) => ReactNode }> = {
+  mariposa: { turn: 90, draw: (c) => <><Rect x={22} y={22} width={56} height={56} fill={c} fillOpacity={0.28} stroke={c} strokeWidth={2.5} /><Rect x={22} y={22} width={56} height={56} fill="none" stroke={c} strokeWidth={2.5} transform="rotate(45 50 50)" /></> },
+  espinas: { turn: 30, draw: (c) => <Polygon points={burst(50, 50, 12, 30, 50, 42, 0.6)} fill={c} fillOpacity={0.75} /> },
+  marea: { turn: 0, draw: (c) => <><Circle cx={50} cy={50} r={47} fill="none" stroke={c} strokeWidth={3} /><Circle cx={50} cy={50} r={39} fill="none" stroke={c} strokeWidth={1.8} /></> },
+  sintonia: { turn: 45, draw: (c) => <Polygon points={burst(50, 50, 8, 20, 50, 50, 1)} fill={c} fillOpacity={0.6} /> },
+  golpe: { turn: 72, draw: (c) => <><Polygon points={burst(50, 50, 10, 34, 50, 43)} fill={c} fillOpacity={0.8} /><Polygon points={burst(50, 50, 5, 20, 40)} fill="#FFF6F2" fillOpacity={0.35} /></> },
+};
+/** Un vaivén que da `times` vueltas enteras por ciclo, de `low` a `high`. */
+const wave = (v: Animated.Value, low: number, high: number, times = 1, shift = 0) => v.interpolate({ inputRange: FINE, outputRange: FINE.map((t) => low + ((high - low) * (1 - Math.cos(2 * Math.PI * (t * times + shift)))) / 2) });
+const FINE = Array.from({ length: 25 }, (_, i) => i / 24);
+
+/**
+ * Lo que cuidas brilla de verdad: una luz de su color late detrás, suelta destellos y un reflejo cruza la carta.
+ * Si se está apagando queda una luz débil que tiembla; apagado, nada.
+ */
+export function Glow({ level, color, width, height, card, children }: { level?: 'on' | 'fading' | 'off' | null; color: string; width: number; height: number; /** Ancho y alto de la carta, si la hay: por ella pasa el reflejo. */ card?: { width: number; height: number }; children: ReactNode }) {
+  // Las pestañas siguen montadas detrás: solo se anima lo que se está viendo.
+  const focused = useIsFocused();
+  const alive = level === 'on' || level === 'fading';
+  return (
+    <View style={{ width, height }}>
+      {alive && focused && <Halo lit={level === 'on'} color={color} width={card?.width ?? width} height={card?.height ?? height} />}
+      <View style={{ width, height, opacity: level === 'off' ? 0.4 : level === 'fading' ? 0.8 : 1 }}>{children}</View>
+      {level === 'on' && focused && <Sparkle color={color} width={width} height={height} card={card} />}
+    </View>
+  );
+}
+const PULSE = 3600;
+function Halo({ lit, color, width, height }: { lit: boolean; color: string; width: number; height: number }) {
+  const { theme } = useTheme();
+  const id = `halo${useId().replace(/\W/g, '')}`;
+  const v = useLoop(PULSE, 0, 0.25);
+  // La luz sigue la silueta: redonda en un número, alargada en una carta. Así no invade el texto de al lado.
+  const reach = width > 100 ? 1.5 : 1;
+  const size = width + (height > width ? 46 * reach : lit ? 28 : 20) * 2, shape = width + (height > width ? 28 * reach : 14) * 2;
+  const { turn, draw } = LIGHT[theme.id];
+  const center = { position: 'absolute', left: 0, top: 0, width, height, alignItems: 'center', justifyContent: 'center' } as const;
+  const tall = (w: number) => ({ width: w, height: w, transform: [{ scaleY: (w - width + height) / w }] });
+  return (
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+      {/* La vela: dos ritmos a la vez para que el temblor no parezca un latido. */}
+      <View style={center}><View style={tall(size)}><Animated.View style={lit ? { opacity: wave(v, 0.7, 1, 2), transform: [{ scale: wave(v, 0.9, 1.08, 2) }] } : { opacity: Animated.multiply(wave(v, 0.25, 0.6, 5), wave(v, 0.6, 1, 2, 0.3)) }}>
+        <Svg width={size} height={size} viewBox="0 0 100 100"><Defs><RadialGradient id={id} cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={color} stopOpacity={0.95} /><Stop offset="0.5" stopColor={color} stopOpacity={0.55} /><Stop offset="1" stopColor={color} stopOpacity={0} /></RadialGradient></Defs><Circle cx={50} cy={50} r={50} fill={`url(#${id})`} /></Svg>
+      </Animated.View></View></View>
+      {lit && <View style={center}><View style={tall(shape)}>{theme.id === 'marea'
+        // En Marea la luz se abre en ondas.
+        ? <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.95, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.4] }) }] }}><Svg width={shape} height={shape} viewBox="0 0 100 100">{draw(color)}</Svg></Animated.View>
+        : <Animated.View style={{ opacity: theme.id === 'sintonia' ? wave(v, 0.5, 1, 6) : 0.95, transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${turn}deg`] }) }, { scale: wave(v, 0.94, 1.08, 2) }] }}><Svg width={shape} height={shape} viewBox="0 0 100 100">{draw(color)}</Svg></Animated.View>}</View></View>}
+    </View>
+  );
+}
+function Sparkle({ color, width, height, card }: { color: string; width: number; height: number; card?: { width: number; height: number } }) {
+  const { theme } = useTheme();
+  const v = useLoop(PULSE, 0, 0.25);
+  return (
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+      {card && (
+        <View style={{ position: 'absolute', width: card.width, height: card.height, overflow: 'hidden', borderRadius: theme.id === 'sintonia' ? card.width * 0.12 : 0 }}>
+          <Animated.View style={{ position: 'absolute', top: -card.height * 0.2, width: card.width * 0.42, height: card.height * 1.4, backgroundColor: '#FFFFFF', opacity: 0.5, transform: [{ translateX: v.interpolate({ inputRange: [0, 0.3, 0.62, 1], outputRange: [-card.width, -card.width, card.width * 1.6, card.width * 1.6] }) }, { rotate: '18deg' }] }} />
+        </View>
+      )}
+      {[[0.02, 0.1], [0.98, 0.24], [0.1, 0.94]].map(([x, y], i) => {
+        const size = Math.max(16, width * 0.2);
+        return (
+          <Animated.View key={i} style={{ position: 'absolute', left: width * x - size / 2, top: height * y - size / 2, opacity: wave(v, 0, 1, 2, i / 3), transform: [{ scale: wave(v, 0.4, 1.25, 2, i / 3) }, { rotate: `${i * 24 - 20}deg` }] }}>
+            <Svg width={size} height={size} viewBox="0 0 20 20">{theme.id === 'golpe' || theme.id === 'sintonia' ? <Path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8Z" fill={i % 2 ? color : '#FFFFFF'} /> : BIT[theme.id].draw(i, i % 2 ? color : '#FFFFFF')}</Svg>
+          </Animated.View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Adornos del tema que saltan del centro hacia fuera y se apagan. */
+export function Burst({ delay, count = 16, colors, reach }: { delay: number; count?: number; colors: string[]; reach: number }) {
+  return <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', alignItems: 'center', justifyContent: 'center' }]}>{Array.from({ length: count }, (_, i) => <Shard key={i} i={i} count={count} delay={delay} color={colors[i % colors.length]} reach={reach} />)}</View>;
+}
+function Shard({ i, count, delay, color, reach }: { i: number; count: number; delay: number; color: string; reach: number }) {
+  const { theme } = useTheme();
+  const v = useEntrance(delay + (i % 4) * 50, 1100 + (i % 3) * 160, Easing.out(Easing.cubic));
+  const a = (2 * Math.PI * i) / count + (i % 2) * 0.2, far = reach * (0.7 + ((i * 7) % 5) / 10), size = 20 + (i % 4) * 7;
+  const go = (to: number) => v.interpolate({ inputRange: [0, 1], outputRange: [0, to] });
+  return (
+    <Animated.View style={{ position: 'absolute', opacity: v.interpolate({ inputRange: [0, 0.05, 0.6, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateX: go(Math.cos(a) * far) }, { translateY: go(Math.sin(a) * far) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${i % 2 ? 260 : -260}deg`] }) }] }}>
+      <Svg width={size} height={size} viewBox="0 0 20 20">{BIT[theme.id].draw(i, color)}</Svg>
+    </Animated.View>
   );
 }
 

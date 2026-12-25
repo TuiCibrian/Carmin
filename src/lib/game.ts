@@ -191,13 +191,15 @@ export type LinkView = {
 
 export function linkView(data: AppData, link: Link, now: number): LinkView {
   const moments = data.log.filter((l) => l.link === link.id).reverse().sort((a, b) => a.at - b.at);
-  const ups = moments.filter((l) => l.up).map((entry, i) => ({ rank: Math.min(LINK_RANK, link.base + i + 1), entry }));
+  const at = (n: number) => Math.min(LINK_RANK, Math.max(1, link.base + (link.shift ?? 0) + n));
+  const ups = moments.filter((l) => l.up).map((entry, i) => ({ rank: at(i + 1), entry }));
   let until = link.createdAt + GLOW_PER_POINT;
-  for (const { at, affinity = 0 } of moments) until = Math.min(at + GLOW_MAX, Math.max(until, at) + affinity * GLOW_PER_POINT);
+  // Lo de antes de cambiar de carta es historia: el brillo empieza de nuevo.
+  for (const { at: day, affinity = 0 } of moments) if (day >= link.createdAt) until = Math.min(day + GLOW_MAX, Math.max(until, day) + affinity * GLOW_PER_POINT);
   const last = moments.at(-1)?.at;
   return {
     link, ups,
-    rank: Math.min(LINK_RANK, link.base + ups.length),
+    rank: at(ups.length),
     glow: now < until ? 'on' : now < until + GLOW_FADE ? 'fading' : 'off',
     warmth: Math.min(1, Math.max(0, (until + GLOW_FADE - now) / (GLOW_MAX + GLOW_FADE))),
     idle: last === undefined ? null : Math.max(0, Math.floor((now - last) / DAY)),

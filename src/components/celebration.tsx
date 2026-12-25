@@ -1,16 +1,17 @@
 import { useState, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path, Polygon } from 'react-native-svg';
+import Svg, { Path, Polygon, Rect } from 'react-native-svg';
 import { FIRST_CAP, LAST_RANK, recap, titleFor, type Gain, type Goal, type LinkGain, type MinorGain, type Outcome, type RankUp as RankGain } from '../lib/game';
 import { BASE_TITLES, LINK_RANK, linksByArcana, type Link, type LogEntry } from '../lib/model';
 import { MINOR_LEVEL } from '../lib/minor';
 import { burst } from '../lib/shapes';
-import { dialogue, farewell, FINALE_VERSES, SELF, UNIVERSE, WORLD, type Finale } from '../lib/dialogues';
+import { dialogue, farewell, FINALE_VERSES, opening, SELF, UNIVERSE, WORLD, type Finale } from '../lib/dialogues';
 import { useStore } from '../lib/store';
+import type { ThemeId } from '../lib/themes';
 import { DECK } from '../lib/tarot';
-import { ArcanaCard, Portrait, UniverseCard } from './card-art';
-import { Flash, Float, Flurry, Ring, Rise, Slam, Spark, Sway, useEntrance, useLoop } from './effects';
+import { ArcanaCard, Portrait, RATIO, UniverseCard } from './card-art';
+import { Chill, Flash, Float, Flurry, Play, Ring, Rise, Slam, Spark, Sway, useEntrance, useLoop, type Gesture } from './effects';
 import { MinorCard } from './minor-card';
 import { Oath } from './oath';
 import { NameAllRanks } from './rank-names';
@@ -52,7 +53,7 @@ function MinorUp({ gain: { minor, level } }: { gain: MinorGain }) {
       {full && (
         <Spark width={210} height={210} colors={[C.gold, theme.id === 'espinas' ? C.accent : WHITE]}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-            <MinorCard card={minor.card} width={92} color={C.gold} />
+            <MinorCard card={minor.card} width={92} color={C.gold} reversed={minor.reversed} />
             <View style={{ marginLeft: -26, marginBottom: -8 }}><Portrait name={minor.name} photo={minor.photo} size={62} color={C.gold} /></View>
           </View>
         </Spark>
@@ -67,7 +68,7 @@ function MinorUp({ gain: { minor, level } }: { gain: MinorGain }) {
 }
 
 /** Pantalla completa con su decorado y todo centrado. Si no cabe, se desplaza. */
-function Stage({ show, bits, front, children }: { show: Show; /** Lo que vuela, por detrás de los textos. */ bits?: ReactNode; front?: ReactNode; children: ReactNode }) {
+export function Stage({ show, bits, front, children }: { show: Show; /** Lo que vuela, por detrás de los textos. */ bits?: ReactNode; front?: ReactNode; children: ReactNode }) {
   const { theme } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: SHOWS[theme.id][show].base, overflow: 'hidden' }}>
@@ -86,7 +87,7 @@ function Stage({ show, bits, front, children }: { show: Show; /** Lo que vuela, 
 }
 
 /** Título de una celebración, siempre sobre su rótulo para que se lea en cualquier decorado. */
-function Banner({ text, max, color }: { text: string; max: number; color: string }) {
+export function Banner({ text, max, color }: { text: string; max: number; color: string }) {
   const { width } = useWindowDimensions();
   const { C } = useTheme();
   return <Plate face={C.ink} style={{ paddingHorizontal: 34 }}><FitText header text={text} width={width - 116} max={max} color={color} /></Plate>;
@@ -244,23 +245,56 @@ function OrbitStar({ i, radius, delay }: { i: number; radius: number; delay: num
   const go = (to: number) => v.interpolate({ inputRange: [0, 1], outputRange: [0, to] });
   return <Animated.Text style={{ position: 'absolute', color: '#FFC933', fontSize: 28, lineHeight: 36, opacity: v, transform: [{ translateX: go(Math.cos(a) * radius) }, { translateY: go(Math.sin(a) * radius) }] }}>★</Animated.Text>;
 }
-/** Las diez, girando despacio alrededor de la carta. */
-function Crown({ radius, delay }: { radius: number; delay: number }) {
+/** Las diez, girando despacio alrededor de la carta; si está invertida, al revés. */
+function Crown({ radius, delay, back }: { radius: number; delay: number; back?: boolean }) {
   const turn = useLoop(32000, delay + 1300);
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
+    <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', back ? '-360deg' : '360deg'] }) }] }]}>
       {Array.from({ length: ORBIT }, (_, i) => <OrbitStar key={i} i={i} radius={radius} delay={delay} />)}
     </Animated.View>
   );
 }
 
+/** Cómo llega a lo más alto una carta invertida: desde abajo o colgando, siempre por el camino difícil. Acaba como estaba, boca abajo. */
+const CLIMB: Record<ThemeId, Gesture> = {
+  // Sube aleteando y le cuesta abrir las alas.
+  mariposa: { ms: 2700, y: [[0, 1.5], [0.3, 0.75], [0.4, 0.85], [0.75, -0.1], [1, 0]], sx: [[0, 0.06], [0.2, 0.5], [0.32, 0.1], [0.46, 0.75], [0.56, 0.2], [0.74, 1], [0.83, 0.68], [0.92, 1], [1, 1]], o: [[0, 0], [0.08, 1], [1, 1]] },
+  // Cae colgada de una cadena, se balancea y la izan a tirones.
+  espinas: { ms: 2700, y: [[0, -2.3], [0.18, 0.4], [0.4, 0.4], [0.46, 0.24], [0.56, 0.26], [0.62, 0.1], [0.72, 0.12], [0.78, -0.05], [1, 0]], r: [[0, 0], [0.18, 20], [0.33, -16], [0.48, 11], [0.63, -7], [0.8, 4], [1, 0]] },
+  // Sale despacio desde el fondo, llevada por la corriente.
+  marea: { ms: 2900, y: [[0, 2], [0.8, -0.1], [1, 0]], x: [[0, 0], [0.25, 0.2], [0.5, -0.17], [0.78, 0.05], [1, 0]], r: [[0, -26], [0.25, 16], [0.5, -12], [0.78, 4], [1, 0]], s: [[0, 0.6], [0.8, 1.05], [1, 1]] },
+  // Pasa de largo, canal a canal y cada vez más despacio, hasta que se queda en el suyo.
+  sintonia: { ms: 2800, y: [[0, 1.1], [0.1, -1.1], [0.101, 1.1], [0.22, -1.1], [0.221, 1.1], [0.37, -1.1], [0.371, 1.1], [0.56, -1.1], [0.561, 1.1], [0.8, -0.06], [0.9, 0.03], [1, 0]] },
+  // Sale disparada desde abajo, se pasa de largo y vuelve a plantarse.
+  golpe: { ms: 2100, y: [[0, 2.6], [0.34, -1.1], [0.52, -1], [0.72, 0], [1, 0]], r: [[0, -720], [0.52, -40], [0.72, 6], [0.8, -4], [0.9, 0], [1, 0]], s: [[0, 0.7], [0.5, 1.5], [0.72, 0.9], [0.82, 1.06], [0.92, 1], [1, 1]] },
+};
+
+/** Una tele antigua puesta del revés, con la antena colgando. Se enciende cuando encuentra el canal. */
+function OldTv({ delay, k }: { delay: number; k: number }) {
+  const W = 306 * k, H = 372 * k;
+  const layer = (draw: ReactNode) => <Svg width={W} height={H} viewBox="0 0 306 372">{draw}</Svg>;
+  const cover = [StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }] as const;
+  return (
+    <>
+      <View style={cover}><View style={{ width: W, height: H }}><Slam delay={60}>{layer(<><Path d="M153 330L92 368M153 330L214 368M60 24L52 6H86L90 24ZM246 24L254 6H220L216 24Z" stroke="#5A3A12" strokeWidth={8} strokeLinecap="round" fill="#5A3A12" /><Rect x={0} y={20} width={306} height={320} rx={44} fill="#8A5A1C" /><Rect x={6} y={26} width={294} height={308} rx={38} fill="#5A3A12" /><Rect x={16} y={36} width={274} height={288} rx={34} fill="#241804" /></>)}</Slam></View></View>
+      <View style={cover}><View style={{ width: W, height: H }}><Slam delay={delay}>{layer(<><Rect x={16} y={36} width={274} height={288} rx={34} fill="#1B3FA0" /><Path d="M34 78Q34 54 60 54" stroke="#FFF8E1" strokeWidth={7} strokeLinecap="round" fill="none" opacity={0.7} /></>)}</Slam></View></View>
+    </>
+  );
+}
+
 /** Un Social Link sube de rango: la carta cae y se da la vuelta. En el 10 gira más y se corona de estrellas. */
-function LinkUp({ gain, story, onNext, onUndo }: { gain: LinkGain; story?: string; onNext: () => void; onUndo: () => void }) {
+function LinkUp({ gain, story, first, onNext, onUndo }: { gain: LinkGain; story?: string; /** Acaba de nacer: aunque empiece en el 10, aún no hay nada que coronar. */ first?: boolean; onNext: () => void; onUndo?: () => void }) {
   const { data } = useStore();
   const { theme, C, ui } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { link, after } = gain;
-  const full = after === LINK_RANK;
+  const full = !first && after === LINK_RANK;
+  // Al máximo con la carta invertida hay otra animación. Que exista no se avisa en ningún sitio.
+  const climb = full && link.reversed ? CLIMB[theme.id] : undefined;
+  const peak = climb ? 250 + climb.ms * 0.8 : 1200;
+  // Al máximo hay más que contar: en una pantalla baja la carta encoge para que el botón se vea.
+  const k = full ? Math.max(0.55, Math.min(1, (height - 300) / 500)) : 1;
+  const w = 150 * k;
   const slam = useEntrance(120, 380);
   const flip = useEntrance(full ? 380 : 320, full ? 900 : 460, Easing.out(Easing.cubic));
   const arcana = data.arcana.find((a) => a.id === link.arcana);
@@ -272,38 +306,66 @@ function LinkUp({ gain, story, onNext, onUndo }: { gain: LinkGain; story?: strin
   // El reverso se quita justo cuando la carta está de canto.
   const cuts = Array.from({ length: turns }, (_, i) => (i + 0.5) / turns);
   const backOpacity = flip.interpolate({ inputRange: [0, ...cuts.flatMap((c) => [c - 0.001, c + 0.001]), 1], outputRange: [1, ...cuts.flatMap((_, i) => (i % 2 ? [0, 1] : [1, 0])), 0] });
-  const reveal = full ? 1500 : 620;
+  const plate = <Plate face={C.ink}><FitText text={link.name} width={width - 110} max={30} color={color} /></Plate>;
+  const reveal = full ? peak + 300 : 620;
   return (
     <Stage
-      show={full ? 'linkMax' : 'linkUp'}
-      bits={full && <Flurry count={18} colors={[C.gold, WHITE]} />} front={full && <><Flash delay={1200} color={C.gold} /></>}>
-      <Float delay={reveal}><Animated.View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: full ? 34 : 0, marginBottom: full ? 44 : 0, opacity: slam, transform: [{ rotate: '-5deg' }, { scale: slam.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] }) }] }}>
+      show={climb ? 'linkMaxReversed' : full ? 'linkMax' : 'linkUp'}
+      bits={full && <Flurry count={18} colors={[C.gold, WHITE]} />} front={full && <Flash delay={peak} color={C.gold} />}>
+      <Float delay={reveal}><Animated.View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: full ? 34 * k : 0, marginBottom: full ? 44 * k : 0, opacity: slam, transform: [{ rotate: '-5deg' }, { scale: slam.interpolate({ inputRange: [0, 1], outputRange: [climb ? 1 : 1.8, 1] }) }] }}>
         <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-          {full && <Crown radius={Math.min(146, width / 2 - 49)} delay={900} />}
-          <Animated.View style={{ transform: [{ scaleX: squeeze }] }}>
-            {arcana && <ArcanaCard arcana={arcana} width={150} color={color} />}
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: backOpacity, backgroundColor: C.accent, borderWidth: 3, borderColor: color, borderRadius: theme.id === 'sintonia' ? 18 : 0, alignItems: 'center', justifyContent: 'center' }]}>
-              <Svg width={110} height={110} viewBox="0 0 200 200"><Polygon points={burst(100, 100, 10, 48, 96, 72)} fill={C.ink} /><Polygon points={burst(100, 100, 5, 22, 52)} fill={C.gold} /></Svg>
+          {climb && theme.id === 'sintonia' && <OldTv delay={peak - 150} k={k} />}
+          {full && <Crown radius={Math.min(146, width / 2 - 49) * k} delay={climb ? peak - 300 : 900} back={!!climb} />}
+          {climb ? (
+            // En Sintonía rueda dentro de su marco, como al cambiar de arcano.
+            <View style={theme.id === 'sintonia' && { overflow: 'hidden', borderRadius: w * 0.12 }}><Play gesture={climb} delay={250} height={w / RATIO}>
+              {arcana && <ArcanaCard arcana={arcana} width={w} color={color} reversed />}
+              <Chill delay={250} ms={climb.ms} width={w} height={w / RATIO} leaving />
+            </Play></View>
+          ) : <Animated.View style={{ transform: [{ scaleX: squeeze }] }}>
+            {arcana && <ArcanaCard arcana={arcana} width={w} color={color} reversed={link.reversed} />}
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: backOpacity, backgroundColor: C.accent, borderWidth: 3, borderColor: color, borderRadius: theme.id === 'sintonia' ? w * 0.12 : 0, alignItems: 'center', justifyContent: 'center' }]}>
+              <Svg width={110 * k} height={110 * k} viewBox="0 0 200 200"><Polygon points={burst(100, 100, 10, 48, 96, 72)} fill={C.ink} /><Polygon points={burst(100, 100, 5, 22, 52)} fill={C.gold} /></Svg>
             </Animated.View>
-          </Animated.View>
+          </Animated.View>}
         </View>
-        <View style={{ marginLeft: -36, marginBottom: -12 }}><Portrait name={link.name} photo={link.photo} size={110} color={color} /></View>
+        {/* La carta invertida sube a solas: la foto y el nombre la esperan arriba. */}
+        <View style={{ marginLeft: -36 * k, marginBottom: -12 * k }}>{climb ? <Slam delay={peak - 250}><Portrait name={link.name} photo={link.photo} size={110 * k} color={color} /></Slam> : <Portrait name={link.name} photo={link.photo} size={110 * k} color={color} />}</View>
       </Animated.View></Float>
-      <Plate face={C.ink}><FitText text={link.name} width={width - 110} max={30} color={color} /></Plate>
-      <Slam delay={full ? 1200 : 480}><Banner text={full ? `Rango ${after} MAX` : `Rango ${after}`} max={56} color={color} /></Slam>
+      {climb ? <Slam delay={peak - 120}>{plate}</Slam> : plate}
+      <Slam delay={full ? peak : 480}><Banner text={full ? `Rango ${after} MAX` : `Rango ${after}`} max={56} color={color} /></Slam>
       <Rise delay={reveal}>
+        {first && arcana && (
+          <Slab style={ui.card}>
+            <Txt kind="name" style={{ textAlign: 'center' }}>{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>
+            {!!arcana.meaning && <Txt style={{ textAlign: 'center' }}>{arcana.meaning}</Txt>}
+          </Slab>
+        )}
         {(full || !!story) && (
           <Slab style={ui.card}>
-            {full && <Txt style={{ textAlign: 'center' }}>Vínculo completo. {arcana && farewell(arcana)}</Txt>}
+            {full && <Txt style={{ textAlign: 'center' }}>Vínculo completo. {arcana && farewell(arcana, link.reversed)}</Txt>}
             {!!story && <Txt style={{ textAlign: 'center' }}>«{story}»</Txt>}
           </Slab>
         )}
         <View style={[ui.row, { justifyContent: 'center' }]}>
           <Button light label="Continuar" onPress={onNext} />
-          <Button quiet label="Deshacer" onPress={onUndo} />
+          {onUndo && <Button quiet label="Deshacer" onPress={onUndo} />}
         </View>
       </Rise>
     </Stage>
+  );
+}
+
+/** Un Social Link que empieza: su arcano se presenta y la carta sube a su primer rango. */
+export function Beginning({ link, onClose }: { link: Link; onClose: () => void }) {
+  const { data } = useStore();
+  const [talking, setTalking] = useState(true);
+  // Fijo mientras esté a la vista, como el del final.
+  const [oath] = useState(() => opening(data.arcana.find((a) => a.id === link.arcana)!, link.name));
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={talking ? undefined : onClose}>
+      {talking ? <Oath dim verses={oath} onNext={() => setTalking(false)} /> : <LinkUp first gain={{ link, affinity: 0, before: 0, after: link.base }} onNext={onClose} />}
+    </Modal>
   );
 }
 
@@ -426,7 +488,7 @@ function Everything({ entry, onNext }: { entry: LogEntry; onNext: () => void }) 
         <Animated.View style={[orbit, { transform: [{ rotate: spin(1) }] }]}>
           {cards.map((k, i) => {
             const arcana = data.arcana.find((a) => a.id === k.arcana);
-            return arcana && <Fly key={k.id} i={i} count={cards.length} radius={outer} delay={900}><ArcanaCard arcana={arcana} width={card} color={C.gold} /></Fly>;
+            return arcana && <Fly key={k.id} i={i} count={cards.length} radius={outer} delay={900}><ArcanaCard arcana={arcana} width={card} color={C.gold} reversed={k.reversed} /></Fly>;
           })}
         </Animated.View>
       </View>
@@ -498,7 +560,7 @@ function FinaleScreen({ card, onNext }: { card: Finale; onNext: () => void }) {
 /** Los puntos ganados y, a pantalla completa, cada cosa que provocan: subidas, desbloqueo y metas cumplidas. */
 export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcome; log: LogEntry[]; onUndo: () => void; onClose: () => void }) {
   const { entry, gains, rankUps, unlocked, link, minor, cap, goals } = outcome;
-  const { theme, ui, C } = useTheme();
+  const { ui, C } = useTheme();
   // Un avance no da puntos: va directo a su pantalla.
   const [step, setStep] = useState(entry.up ? 1 : 0);
   // Las de fábrica ya traen sus diez nombres. Se decide al abrir: nombrarlas no debe mover las pantallas.
@@ -507,7 +569,7 @@ export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcom
   // El arcano habla solo cuando su vínculo se completa.
   const arcana = entry.up && link && link.before < LINK_RANK && link.after === LINK_RANK ? data.arcana.find((a) => a.id === link.link.arcana) : undefined;
   // Fijo mientras esté a la vista: si cambiara en cada dibujo, el mensaje volvería a esperar.
-  const [oath] = useState(() => (arcana && link ? dialogue(arcana, link.link.name, theme.id) : []));
+  const [oath] = useState(() => (arcana && link ? dialogue(arcana, link.link.name, link.link.reversed) : []));
   const { finale } = entry;
   // El rango 5 que abre el resto va antes del desbloqueo; los que suben gracias a él, después.
   const opener = unlocked ? rankUps.filter((r) => r.before < FIRST_CAP).map((r) => ({ ...r, after: Math.min(r.after, FIRST_CAP) })) : rankUps;

@@ -9,6 +9,7 @@ import { Button, ConfirmButton, Screen, Slab, Txt } from '../components/ui';
 import { arcanaClash, missingArcana, newId, removeArcana, reservedArcana, restoreDeck } from '../lib/model';
 import { useStore } from '../lib/store';
 import { DECK, type Arcana } from '../lib/tarot';
+import { reversedOf } from '../lib/turns';
 
 const NEW: Arcana = { id: 'new', number: '', name: '', meaning: '' };
 
@@ -20,25 +21,31 @@ function ArcanaForm({ arcana, usedBy, onSave, onCancel, onDelete }: { arcana: Ar
   // Sin explicar por qué: sería desvelar una sorpresa. Quien ya lo tuviera puede seguir editándolo.
   const reserved = reservedArcana(draft.name) && draft.name !== arcana.name;
   const original = DECK.find((o) => o.id === arcana.id);
+  const changed = original && (['number', 'name', 'meaning'] as const).some((key) => draft[key] !== original[key]) || (original && !!draft.reversed);
   const edit = (patch: Partial<Arcana>) => setDraft((d) => ({ ...d, ...patch }));
-  const field = (key: 'name' | 'number' | 'meaning', label: string, maxLength: number) => (
-    <TextInput style={ui.input} placeholder={label} accessibilityLabel={label} placeholderTextColor={C.dim} maxLength={maxLength} value={draft[key]} onChangeText={(text) => edit({ [key]: text })} />
+  const field = (key: 'name' | 'number' | 'meaning' | 'reversed', label: string, maxLength: number) => (
+    <TextInput style={ui.input} placeholder={label} accessibilityLabel={label} placeholderTextColor={C.dim} maxLength={maxLength} value={draft[key] ?? ''} onChangeText={(text) => edit({ [key]: text })} />
   );
   return (
     <Slab style={ui.card}>
-      <View style={{ alignItems: 'center' }}><ArcanaCard arcana={draft} width={170} /></View>
+      <View style={{ alignItems: 'center', gap: 12, marginBottom: 6 }}>
+        <ArcanaCard arcana={draft} width={170} />
+        <PhotoButton photo={draft.photo} aspect={[7, 12]} clearLabel={original ? 'Usar la original' : 'Quitar foto'} onChange={(photo) => edit({ photo })} />
+      </View>
       {field('name', 'Nombre del arcano', 40)}
       {field('number', 'Número o símbolo', 6)}
       {field('meaning', 'Qué significa para ti', 80)}
-      <PhotoButton photo={draft.photo} aspect={[7, 12]} clearLabel={original ? 'Usar la original' : 'Quitar foto'} onChange={(photo) => edit({ photo })} />
+      {field('reversed', `Invertida: ${draft.name.trim() || draft.meaning.trim() ? reversedOf({ ...draft, reversed: undefined }) : 'qué significa'}`, 80)}
+      {changed && <View style={{ alignItems: 'center' }}><Button quiet label="Volver al texto original" onPress={() => edit({ number: original.number, name: original.name, meaning: original.meaning, reversed: undefined })} /></View>}
       {clash && <Txt accessibilityLiveRegion="polite" >{clash.field === 'name' ? `Ya hay un arcano llamado «${clash.other.name}».` : `El número ${clash.other.number} ya es de «${clash.other.name}».`} Elige otro.</Txt>}
       {reserved && <Txt accessibilityLiveRegion="polite">Ese nombre no se puede usar. Elige otro.</Txt>}
-      <View style={ui.row}>
-        <Button label="Guardar" disabled={!draft.name.trim() || !!clash || reserved} onPress={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim() })} />
-        <Button quiet label="Cancelar" onPress={onCancel} />
+      <View style={{ flexDirection: 'row', marginTop: 8 }}>
+        <View style={{ flex: 1 }}><Button label="Guardar" disabled={!draft.name.trim() || !!clash || reserved} onPress={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim(), reversed: draft.reversed?.trim() || undefined })} /></View>
+        <View style={{ flex: 1 }}><Button quiet label="Cancelar" onPress={onCancel} /></View>
       </View>
-      {original && <Button quiet label="Volver al texto original" onPress={() => edit({ number: original.number, name: original.name, meaning: original.meaning })} />}
-      {usedBy.length > 0 ? <Txt kind="dim">Es el arcano de {usedBy.join(', ')}. Para borrarlo, cámbialo antes en su Social Link.</Txt> : onDelete && <ConfirmButton label="Borrar arcano" onConfirm={onDelete} />}
+      {usedBy.length > 0 ? <Txt kind="dim">Es el arcano de {usedBy.join(', ')}. Para borrarlo, cámbialo antes en su Social Link.</Txt> : onDelete && (
+        <View style={{ alignItems: 'center', marginTop: 8, paddingTop: 14, borderTopWidth: 1, borderColor: C.line }}><ConfirmButton label="Borrar arcano" onConfirm={onDelete} /></View>
+      )}
     </Slab>
   );
 }

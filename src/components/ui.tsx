@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg from 'react-native-svg';
 import { fitSize } from '../lib/fit';
 import type { ButtonKind } from '../lib/themes';
+import { Glow } from './effects';
 import { BADGE, BAR, FACE, GROUND, Shape, SLAB, TV_BARS } from './skin';
 import { OnSurface, ScrollerContext, useSurface, useTheme, type Scroller } from './theme';
 
@@ -48,15 +49,21 @@ export function Bar({ value, color, height = 10, track }: { value: number; color
   return <View style={{ height }}><Shape draw={BAR[theme.id](Math.min(1, Math.max(0, value)), color, track ?? C.bg)} /></View>;
 }
 
+/** El brillo se ve; esto es para quien usa lector de pantalla. */
+export const GLOW_WORD = { on: 'brilla', fading: 'se está apagando', off: 'sin brillo' } as const;
 /** El número de un rango dentro del marco del tema. */
 export function Badge({ rank, color, label, glow }: { rank: number; color: string; label: string; glow?: 'on' | 'fading' | 'off' | null }) {
   const { theme, type } = useTheme();
   const { ink, size, draw } = BADGE[theme.id];
   const text = type(Math.round((rank > 9 ? size * 0.8 : size) / theme.scale), true);
   return (
-    <View accessible accessibilityLabel={label} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', opacity: glow === 'off' ? 0.45 : glow === 'fading' ? 0.75 : 1 }}>
-      <Svg width={64} height={64} viewBox="0 0 64 64" style={{ position: 'absolute' }}>{draw(color)}</Svg>
-      <Text style={[text, { color: ink ? theme.C.ink : color }, glow === 'on' && !ink && { textShadowColor: color, textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } }]}>{rank}</Text>
+    <View accessible accessibilityLabel={`${label}${glow ? `, ${GLOW_WORD[glow]}` : ''}`}>
+      <Glow level={glow} color={color} width={64} height={64}>
+        <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={64} height={64} viewBox="0 0 64 64" style={{ position: 'absolute' }}>{draw(color)}</Svg>
+          <Text style={[text, { color: ink ? theme.C.ink : color }]}>{rank}</Text>
+        </View>
+      </Glow>
     </View>
   );
 }

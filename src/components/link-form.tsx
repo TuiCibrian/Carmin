@@ -45,7 +45,7 @@ export function LinkForm({ link, onSave, onCancel }: { link?: Link; onSave: (dra
         </View>
       </View>
       <Txt kind="dim">{link ? 'Sus avances se suman a este nivel.' : 'Si ya se conocen bien, no hace falta empezar en el 1.'}</Txt>
-      <Txt>Arcano: {chosen ? chosen.name : free.length > 0 ? 'elige uno' : 'no queda ninguno libre. Inventa uno en Arcanos'}</Txt>
+      {!link && <><Txt>Arcano: {chosen ? chosen.name : free.length > 0 ? 'elige uno' : 'no queda ninguno libre. Inventa uno en Arcanos'}</Txt>
       {!!chosen?.meaning && <Txt kind="dim">{chosen.meaning}</Txt>}
       <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
         {free.map((a) => (
@@ -53,7 +53,7 @@ export function LinkForm({ link, onSave, onCancel }: { link?: Link; onSave: (dra
             <ArcanaCard arcana={a} width={82} color={a.id === arcana ? C.accent : C.line} />
           </Pressable>
         ))}
-      </ScrollView>
+      </ScrollView></>}
       {!ready && <Txt kind="dim">Ponle nombre y elige un arcano.</Txt>}
       <View style={ui.row}>
         <Button label={link ? 'Guardar' : 'Crear Social Link'} disabled={!ready} onPress={() => chosen && onSave({ name: name.trim(), arcana: chosen.id, base, stat, photo })} />

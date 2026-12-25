@@ -5,7 +5,7 @@ import { useTheme } from './theme';
 import { Button, Slab, Txt } from './ui';
 
 /** Un avance de la historia con alguien, con su recuerdo editable. */
-export function Memory({ title, entry, onSave }: { title: string; entry: LogEntry; onSave: (text: string) => void }) {
+export function Memory({ title, of, entry, onSave }: { title: string; /** «del rango 3» */ of: string; entry: LogEntry; onSave: (text: string) => void }) {
   const { C, ui } = useTheme();
   const [draft, setDraft] = useState<string | null>(null);
   return (
@@ -15,11 +15,11 @@ export function Memory({ title, entry, onSave }: { title: string; entry: LogEntr
       {draft === null ? (
         <>
           {entry.memory && <Txt>«{entry.memory}»</Txt>}
-          <View style={ui.row}><Button quiet label={entry.memory ? 'Editar recuerdo' : 'Escribir recuerdo'} accessibilityLabel={`${entry.memory ? 'Editar' : 'Escribir'} recuerdo del ${title.toLowerCase()}`} onPress={() => setDraft(entry.memory ?? '')} /></View>
+          <View style={ui.row}><Button quiet label={entry.memory ? 'Editar recuerdo' : 'Escribir recuerdo'} accessibilityLabel={`${entry.memory ? 'Editar' : 'Escribir'} recuerdo ${of}`} onPress={() => setDraft(entry.memory ?? '')} /></View>
         </>
       ) : (
         <>
-          <TextInput multiline style={[ui.input, ui.area]} accessibilityLabel={`Recuerdo del ${title.toLowerCase()}`} value={draft} onChangeText={setDraft} />
+          <TextInput multiline style={[ui.input, ui.area]} accessibilityLabel={`Recuerdo ${of}`} value={draft} onChangeText={setDraft} />
           <View style={ui.row}>
             <Button label="Guardar" disabled={!draft.trim()} onPress={() => { onSave(draft); setDraft(null); }} />
             <Button quiet label="Cancelar" onPress={() => setDraft(null)} />

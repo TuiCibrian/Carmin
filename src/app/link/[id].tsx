@@ -1,7 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { ArcanaCard, Portrait } from '../../components/card-art';
+import { ArcanaCard, Portrait, RATIO } from '../../components/card-art';
+import { Glow } from '../../components/effects';
+import { CardActions, useTurning } from '../../components/card-actions';
 import { Celebration } from '../../components/celebration';
 import { LinkForm } from '../../components/link-form';
 import { Memory } from '../../components/memory';
@@ -12,11 +14,12 @@ import { Bar, Button, ConfirmButton, goBack, Screen, Slab, Txt } from '../../com
 import { advance, linkView, meet, MOMENTS, type LinkEvent, type LinkView, type Outcome } from '../../lib/game';
 import { addMoment, LINK_RANK, metToday, newId, removeLink, setMemory } from '../../lib/model';
 import { useStore } from '../../lib/store';
+import { sideMeaning, storyOf } from '../../lib/turns';
 
 function status({ glow, idle, link }: LinkView): string {
   if (idle === null) return glow === 'on' ? 'Registra el primer momento juntos.' : `Aún no hay momentos. ¿Y si le escribes a ${link.name}?`;
   const ago = idle === 0 ? 'Último momento: hace menos de un día' : `Último momento: hace ${idle === 1 ? '1 día' : `${idle} días`}`;
-  return glow === 'on' ? `✦ Brilla. ${ago}.` : `${glow === 'fading' ? '✧ Se está apagando' : 'Apagado'}. ${ago}. ¿Y si le escribes a ${link.name}?`;
+  return glow === 'on' ? `${ago}.` : `${ago}. ¿Y si le escribes a ${link.name}?`;
 }
 
 /** Lo único que sube el rango: contar qué pasó. */
@@ -40,11 +43,14 @@ export default function LinkScreen() {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [editing, setEditing] = useState(false);
   const [custom, setCustom] = useState(false);
+  const turning = useTurning(id);
   const link = data.links.find((k) => k.id === id);
-  if (!link) return <Screen back title="Social Link"><Txt>Este Social Link ya no existe.</Txt></Screen>;
+  if (!link) return <Screen back title="Social Link">{turning.view ?? <Txt>Este Social Link ya no existe.</Txt>}</Screen>;
 
   const view = linkView(data, link, now);
-  const { rank, warmth, ups } = view;
+  const { rank, warmth } = view;
+  const story = storyOf(data, link.id);
+  const meaning = sideMeaning(data, { arcana: link.arcana }, link.reversed);
   const arcana = data.arcana.find((a) => a.id === link.arcana)!;
   const stat = data.stats.find((s) => s.id === link.stat);
   const color = rank === LINK_RANK ? C.gold : stat?.color ?? C.text;
@@ -68,11 +74,12 @@ export default function LinkScreen() {
         <LinkForm link={link} onCancel={() => setEditing(false)} onSave={(draft) => { update((d) => ({ ...d, links: d.links.map((k) => (k.id === link.id ? { ...k, ...draft } : k)) })); setEditing(false); }} />
       ) : (
         <Slab edge={color} style={[ui.card, { flexDirection: 'row', gap: 18 }]}>
-          <ArcanaCard arcana={arcana} width={124} color={color} />
+          <Glow level={view.glow} color={color} width={124} height={124 / RATIO} card={{ width: 124, height: 124 / RATIO }}><ArcanaCard arcana={arcana} width={124} color={color} reversed={link.reversed} /></Glow>
           <View style={{ flex: 1, gap: 6 }}>
             <Portrait name={link.name} photo={link.photo} size={92} color={color} />
             <Txt kind="name">{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>
-            {!!arcana.meaning && <Txt kind="dim">{arcana.meaning}</Txt>}
+            {link.reversed && <Txt style={{ color: C.gold, fontWeight: '700' }}>Invertida</Txt>}
+            {!!meaning && <Txt kind="dim">{meaning}</Txt>}
             <Txt style={{ color: stat?.color ?? C.dim, fontWeight: '700' }}>{stat ? `Sube ${stat.name}` : 'No sube ninguna estadística'}</Txt>
           </View>
         </Slab>
@@ -114,8 +121,10 @@ export default function LinkScreen() {
         </Pressable></Spot>
       ))}
 
-      {ups.length > 0 && <Txt kind="heading">Historia juntos</Txt>}
-      {[...ups].reverse().map((u) => <Memory key={u.entry.id} title={`Rango ${u.rank}`} entry={u.entry} onSave={(text) => update((d) => setMemory(d, u.entry.id, text))} />)}
+      <CardActions id={link.id} onTurn={turning.show} />
+
+      {story.length > 0 && <Txt kind="heading">Historia juntos</Txt>}
+      {[...story].reverse().map((u) => <Memory key={u.entry.id} title={u.title} of={u.of} entry={u.entry} onSave={(text) => update((d) => setMemory(d, u.entry.id, text))} />)}
 
       {!editing && (
         <View style={{ gap: 10, marginTop: 14 }}>
@@ -126,6 +135,8 @@ export default function LinkScreen() {
       )}
 
       <Tour id="link" />
+      {data.tour?.includes('link') && <Tour id="carta" />}
+      {turning.view}
       {outcome && (
         <Celebration
           key={outcome.entry.id}

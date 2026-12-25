@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as m from '../src/lib/model.ts';
 import * as g from '../src/lib/game.ts';
 import * as shapes from '../src/lib/shapes.ts';
-import { dialogue, farewell, FINALE_VERSES, spoken, words } from '../src/lib/dialogues.ts';
+import { dialogue, farewell, opening, FINALE_VERSES, spoken, words } from '../src/lib/dialogues.ts';
 import { DECK } from '../src/lib/tarot.ts';
 import { DEFAULT_THEME, themeFor, THEMES } from '../src/lib/themes.ts';
 
@@ -85,17 +85,46 @@ test('con todo al máximo te llevas El Mundo, o El Universo si ya tiene dueño',
   assert.equal(g.advance(more, more.links[1], 'x', 'u', T0 + 2).entry.finale, 'universe');
   assert.deepEqual(m.ownCards({ ...mine, log: d.log }), []);
 });
-test('cada arcano de fábrica tiene su diálogo y los demás usan la plantilla', () => {
-  const seen = new Set(), say = (a, n, t = 'golpe') => spoken(dialogue(a, n, t));
+test('cada arcano se presenta con lo suyo y no cuenta qué hay al final', () => {
+  const seen = new Set(), spoiler = /máxim|completar|despert|universo|invert|revés|rango|(el|del) final/i;
   for (const a of DECK) {
-    const [[vow, open], [one, two], [end]] = dialogue(a, 'Ana $& {a} *', 'golpe');
-    assert.ok(vow && open && two.includes('Ana $& {a} *') && end.includes(a.name) && !one.includes('{n}'), a.name);
+    const [[vow], [one, two], [end]] = opening(a, 'Ana $& {a} *');
+    assert.ok(vow && two.includes('Ana $& {a} *') && end.includes(a.name) && !/\{[namr]\}/.test(one + end), a.name);
+    for (const l of [one, two]) assert.ok(words(l).flat().some((p) => p.key) && l.split('\u0001').length % 2, l);
+    seen.add(one).add(two).add(end.replace(a.name, ''));
+    for (const l of dialogue(a, 'Ana $& {a} *')[1]) assert.ok(l !== one && l !== two);
+  }
+  assert.equal(seen.size, 66);
+  const own = { id: 'x', number: '', name: 'El Faro', meaning: 'Guía.' };
+  for (const a of [...DECK, own, { ...own, meaning: '' }]) {
+    const said = spoken(opening(a, 'Ana'));
+    assert.ok(!spoiler.test(said) && !/vuestr|vosotr|\bos\b|«»|undefined|[{}*]/i.test(said), said);
+  }
+  assert.ok(spoken(opening(own, 'Ana')).includes('«Guía»'));
+  assert.ok(spoken(opening({ ...DECK[0], name: 'El Faro' }, 'Ana')).includes('Mi nombre es El Faro'));
+});
+test('cada arcano de fábrica tiene su diálogo y los demás usan la plantilla', () => {
+  const seen = new Set(), say = (a, n) => spoken(dialogue(a, n));
+  for (const a of DECK) {
+    const [[vow], [one, two], [end]] = dialogue(a, 'Ana $& {a} *');
+    assert.ok(vow && two.includes('Ana $& {a} *') && end.includes(a.name) && !one.includes('{n}'), a.name);
     // Cada línea propia destaca algo y ninguna marca se queda abierta.
     for (const l of [one, two]) assert.ok(words(l).flat().some((p) => p.key) && l.split('\u0001').length % 2, l);
     seen.add(one).add(two).add(end.replace(a.name, '')).add(farewell(a));
   }
   assert.equal(seen.size, 88);
-  assert.equal(new Set(THEMES.map((t) => say(DECK[0], 'Ana', t.id))).size, THEMES.length);
+  // Con la carta invertida todo es distinto, también la fórmula.
+  for (const a of DECK) {
+    const [[vow], [one, two], [end]] = dialogue(a, 'Ana $& {a} *', true);
+    assert.ok(vow !== dialogue(a, 'Ana')[0][0] && two.includes('Ana $& {a} *') && end.includes(a.name) && !/\{[namrg]\}/.test(one + end), a.name);
+    for (const l of [one, two]) assert.ok(words(l).flat().some((p) => p.key) && l.split('\u0001').length % 2, l);
+    assert.ok(!/vuestr|vosotr|\bos\b/i.test(spoken([[one, two, end, farewell(a, true)]])), a.name);
+    seen.add(one).add(two).add(end.replace(a.name, '')).add(farewell(a, true));
+  }
+  assert.equal(seen.size, 176);
+  const own = { id: 'x', number: '', name: 'El Faro', meaning: 'Guía.' };
+  assert.ok(spoken(dialogue({ ...own, reversed: 'A oscuras.' }, 'Ana', true)).includes('«A oscuras»'));
+  assert.ok(!/«|undefined|[{}*]/.test(spoken(dialogue(own, 'Ana', true))));
   assert.ok(say({ id: 'x', number: '', name: 'El Faro', meaning: 'Guía.' }, 'Ana').includes('«Guía»'));
   assert.ok(say({ ...DECK[0], name: 'El Faro' }, 'Ana').includes('Mi nombre es El Faro'));
   assert.ok(!/«»|undefined|[{}*]/.test(say({ id: 'x', number: '', name: 'El Faro', meaning: '' }, 'Ana')));

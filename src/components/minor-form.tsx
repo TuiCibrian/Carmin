@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import { allSuits, cardId, cardName, freeCards, readCard, type Minor } from '../lib/minor';
+import { allSuits, cardId, cardMeaning, cardName, freeCards, readCard, type Minor } from '../lib/minor';
 import { useStore } from '../lib/store';
 import { Portrait } from './card-art';
 import { MinorCard } from './minor-card';
@@ -30,16 +30,17 @@ export function MinorForm({ minor, onSave, onCancel }: { minor?: Minor; onSave: 
         <Portrait name={name} photo={photo} size={84} />
         <View style={{ flex: 1, gap: 8 }}><PhotoButton photo={photo} aspect={[1, 1]} onChange={setPhoto} /></View>
       </View>
-      <Txt>Palo</Txt>
+      {!minor && <><Txt>Palo</Txt>
       <SuitPicker value={suit} onChange={setSuit} />
       <Txt>Carta: {card ? cardName(data, card) : 'no queda ninguna libre en este palo'}</Txt>
+      {card && <Txt kind="dim">{cardMeaning(data, card)}</Txt>}
       <ScrollView key={suit} horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
         {free.map((c) => (
           <Pressable key={c} accessibilityRole="button" accessibilityLabel={`Elegir ${cardName(data, c)}`} accessibilityState={{ selected: c === card }} onPress={() => setCard(c)} style={{ opacity: c === card ? 1 : 0.55 }}>
             <MinorCard card={c} width={82} color={c === card ? C.accent : C.line} />
           </Pressable>
         ))}
-      </ScrollView>
+      </ScrollView></>}
       {!name.trim() && <Txt kind="dim">Ponle nombre.</Txt>}
       <View style={ui.row}>
         <Button label={minor ? 'Guardar' : 'Crear Social Link'} disabled={!name.trim() || !card} onPress={() => card && onSave({ name: name.trim(), card, photo })} />

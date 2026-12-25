@@ -1,5 +1,5 @@
 /** Un arcano de la baraja. Los de fábrica son editables y se pueden inventar otros. */
-export type Arcana = { id: string; number: string; name: string; meaning: string; /** Imagen propia; sin ella, los de fábrica muestran su carta. */ photo?: string };
+export type Arcana = { id: string; number: string; name: string; meaning: string; /** Lo que significa boca abajo, si lo has escrito tú. */ reversed?: string; /** Imagen propia; sin ella, los de fábrica muestran su carta. */ photo?: string };
 
 const MAJOR: [string, string, string][] = [
   ['0', 'El Loco', 'Comienzos y libertad'],

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { arcanaFrom, birthNumber, mainSource, signOf, SOURCES, type Profile, type Source } from '../lib/profile';
 import { QUIZ, SELVES } from '../lib/quiz';
 import { useStore } from '../lib/store';
 import { ArcanaCard } from './card-art';
+import { CardPicker } from './card-picker';
 import { useTheme } from './theme';
 import { Button, Slab, Txt } from './ui';
 
@@ -20,6 +21,24 @@ function reason(source: Source, p: Profile): string {
   if (source === 'sign' && p.birth) return `Eres ${signOf(p.birth).name}, y esta es la carta que la tradición le da a tu signo.`;
   if (source === 'quiz' && p.result) return SELVES[Number(p.result.slice(2))]?.about ?? '';
   return source === 'favorite' ? 'El que elegiste porque sí.' : '';
+}
+
+function FavoriteModal({ value, onPick, onClose }: { value?: string; onPick: (id: string) => void; onClose: () => void }) {
+  const { data } = useStore();
+  const [id, setId] = useState(value);
+  return (
+    <CardPicker
+      title="Tu arcano favorito"
+      choices={data.arcana.map((a) => ({ id: a.id, name: a.name, card: (color) => <ArcanaCard arcana={a} width={84} color={color} /> }))}
+      value={id}
+      onChange={setId}
+      hint="Toca el que más te guste."
+      notes={[data.arcana.find((a) => a.id === id)?.meaning]}
+      confirm="Elegir"
+      onConfirm={onPick}
+      onClose={onClose}
+    />
+  );
 }
 
 /** Tus cuatro arcanos. Al tocar uno se explica y se puede elegir para que te represente. */
@@ -44,7 +63,7 @@ export function ProfileArcana({ profile }: { profile: Profile }) {
         {SOURCES.map((s) => {
           const a = arcanaFrom(data, s);
           return (
-            <Pressable key={s} accessibilityRole="button" accessibilityLabel={`${SOURCE_NAMES[s]}: ${a?.name ?? 'sin descubrir'}`} accessibilityState={{ expanded: open === s }} onPress={() => { setOpen(open === s ? null : s); setPicking(false); }} style={({ pressed }) => ({ width: WIDTH, gap: 4, opacity: pressed ? 0.6 : 1 })}>
+            <Pressable key={s} accessibilityRole="button" accessibilityLabel={`${SOURCE_NAMES[s]}: ${a?.name ?? 'sin descubrir'}`} accessibilityState={{ expanded: open === s }} onPress={() => { setOpen(open === s ? null : s); }} style={({ pressed }) => ({ width: WIDTH, gap: 4, opacity: pressed ? 0.6 : 1 })}>
               {a ? <ArcanaCard arcana={a} width={WIDTH} color={s === main ? C.gold : C.text} /> : (
                 <View style={{ width: WIDTH, height: WIDTH / 0.58, borderWidth: 3, borderStyle: 'dashed', borderColor: C.dim, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}><Txt kind="name" style={{ fontSize: 48, lineHeight: 64, color: C.dim }}>?</Txt></View>
               )}
@@ -59,24 +78,15 @@ export function ProfileArcana({ profile }: { profile: Profile }) {
           <Txt kind="name">{arcana?.name ?? SOURCE_NAMES[open]}</Txt>
           <Txt>{arcana ? reason(open, profile) : empty[open].text}</Txt>
           {arcana && open === main && <Txt kind="dim">★ Es el que te representa.</Txt>}
-          {picking && open === 'favorite' ? (
-            <ScrollView horizontal contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
-              {data.arcana.map((a) => (
-                <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`Elegir ${a.name}`} onPress={() => { save({ favorite: a.id }); setPicking(false); }}>
-                  <ArcanaCard arcana={a} width={82} color={a.id === profile.favorite ? C.gold : C.line} />
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : (
-            <View style={ui.row}>
-              {!arcana && <Button label={empty[open].button} onPress={empty[open].go} />}
-              {arcana && open !== main && <Button label="Que me represente" onPress={() => save({ main: open })} />}
-              {arcana && open === 'favorite' && <Button quiet label="Cambiar favorito" onPress={() => setPicking(true)} />}
-              {arcana && open === 'quiz' && <Button quiet label={begun < QUIZ.length ? 'Seguir el test' : 'Ver mi resultado'} onPress={() => router.push('/test')} />}
-            </View>
-          )}
+          <View style={ui.row}>
+            {!arcana && <Button label={empty[open].button} onPress={empty[open].go} />}
+            {arcana && open !== main && <Button label="Que me represente" onPress={() => save({ main: open })} />}
+            {arcana && open === 'favorite' && <Button quiet label="Cambiar favorito" onPress={() => setPicking(true)} />}
+            {arcana && open === 'quiz' && <Button quiet label={begun < QUIZ.length ? 'Seguir el test' : 'Ver mi resultado'} onPress={() => router.push('/test')} />}
+          </View>
         </Slab>
       )}
+      {picking && <FavoriteModal value={profile.favorite} onClose={() => setPicking(false)} onPick={(favorite) => { save({ favorite }); setPicking(false); }} />}
     </>
   );
 }

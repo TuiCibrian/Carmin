@@ -74,3 +74,11 @@ test('hay una ilustración para cada carta de los cuatro palos', () => {
     assert.ok(code.includes(`'${s.id}-${i}': require('../../${file}')`) && existsSync(new URL(`../${file}`, import.meta.url)), file);
   }
 });
+test('las 56 cartas tienen su propio significado, y los palos inventados uno por número', () => {
+  const d = { ...m.DEFAULT_DATA, suits: [{ id: 'q1', name: 'Lunas', symbol: 'luna', color: '#9B7BFF' }] };
+  const of = (suit) => n.CARDS.map((_, i) => n.cardMeaning(d, n.cardId(suit, i + 1)));
+  const all = n.SUITS.flatMap((s) => of(s.id));
+  assert.ok(all.length === 56 && all.every(Boolean) && new Set(all).size === 56);
+  assert.ok(of('q1').every(Boolean) && new Set(of('q1')).size === 14);
+  assert.equal(n.cardMeaning(d, 'nada-1'), '');
+});

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { allSuits, cardId, cardName, CARDS, removeSuit, setCardPhoto, suitClash, suitUsers, SYMBOLS, type Suit } from '../lib/minor';
+import { allSuits, cardId, cardMeaning, cardName, CARDS, removeSuit, setCardPhoto, suitClash, suitUsers, SYMBOLS, type Suit } from '../lib/minor';
 import { COLORS, newId } from '../lib/model';
 import { useStore } from '../lib/store';
 import { MinorCard, SuitSymbol } from './minor-card';
@@ -87,16 +87,19 @@ export function MinorDeck() {
         <View style={{ alignItems: 'center', gap: 8 }}>
           <MinorCard card={open} width={190} />
           <Txt kind="name">{cardName(data, open)}</Txt>
+          <Txt style={{ textAlign: 'center' }}>{cardMeaning(data, open)}</Txt>
         </View>
         {owner && <Txt kind="dim">Es la carta de {owner.name}.</Txt>}
-        <PhotoButton photo={data.cardPhotos[open]} aspect={[7, 12]} clearLabel="Usar la original" onChange={(photo) => update((d) => setCardPhoto(d, open, photo))} />
-        <View style={ui.row}><Button label="Listo" onPress={() => setOpen(null)} /></View>
+        <View style={{ alignItems: 'center', gap: 12 }}>
+          <PhotoButton photo={data.cardPhotos[open]} aspect={[7, 12]} clearLabel="Usar la original" onChange={(photo) => update((d) => setCardPhoto(d, open, photo))} />
+          <Button label="Listo" onPress={() => setOpen(null)} />
+        </View>
       </Slab>
     );
   }
   return (
     <>
-      <Txt kind="dim">Cada palo va del as al rey. Toca una carta para ponerle una foto tuya, o inventa tus propios palos.</Txt>
+      <Txt kind="dim">Cada palo va del as al rey. Toca una carta para ver qué significa o ponerle una foto tuya, o inventa tus propios palos.</Txt>
       <SuitPicker value={suit.id} onChange={setSuit} />
       <View style={ui.row}>
         <Button label="Inventar palo" onPress={() => setForm('new')} />

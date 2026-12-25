@@ -6,7 +6,7 @@ export type CardId = 'intro' | 'stats' | 'links' | 'arcana' | 'create' | 'profil
 export type Card = { title: string; points: { head: string; text: string }[] };
 /** Una tarjeta a pantalla completa, o un foco sobre una parte de la pantalla. */
 export type Step = { card: CardId } | { spot: string; title: string; text: string };
-export type TourId = 'stats' | 'registrar' | 'links' | 'link' | 'historial' | 'perfil' | 'ajustes';
+export type TourId = 'stats' | 'registrar' | 'links' | 'link' | 'carta' | 'historial' | 'perfil' | 'ajustes';
 
 export const CARDS: Record<CardId, Card> = {
   intro: {
@@ -40,7 +40,8 @@ export const CARDS: Record<CardId, Card> = {
     points: [
       { head: 'Mayores', text: 'Los 22 grandes, para tus vínculos más importantes. Tienen rangos, momentos y avances.' },
       { head: 'Menores', text: 'Cuatro palos, del as al rey, para la gente que también está ahí. Suben de nivel cuando tú lo dices, sin más.' },
-      { head: 'Una carta, una persona', text: 'Nadie comparte carta. Elige la que más se le parezca.' },
+      { head: 'Una carta, una persona', text: 'Nadie comparte carta. Si algo cambia entre ustedes, puedes darle otra sin perder lo vivido.' },
+      { head: 'Derecha o invertida', text: 'Cada carta tiene dos caras. Invertida no es peor: es otra forma de vivir lo mismo.' },
       { head: 'Inventa los tuyos', text: 'En «Arcanos» puedes crear arcanos mayores, palos enteros y ponerles tus propias fotos.' },
     ],
   },
@@ -89,6 +90,9 @@ export const TOURS: Record<TourId, Step[]> = {
     { spot: 'link-advance', title: 'La relación avanzó', text: 'Escribe qué pasó y sube de rango. Es lo único que lo sube.' },
     { spot: 'link-moment', title: 'Un momento juntos', text: 'Toca el que más se parezca. Da brillo y, si tiene stat, también puntos.' },
     { spot: 'link-event', title: 'Evento personalizado', text: '¿No encaja ninguno? Invéntalo: nombre, estrellas y puntos, solo por esta vez.' },
+  ],
+  carta: [
+    { spot: 'link-card', title: 'Su carta', text: 'Inviértela si el vínculo se vive de otra manera: hacia dentro, a destiempo, con sus dudas. Cambia su significado, no lo que han avanzado. Aquí también puedes darle otro arcano, y todo queda en su historia.' },
   ],
   historial: [
     { spot: 'history', title: 'Todo lo que has hecho', text: 'Aquí queda cada registro, con sus puntos y lo que contaste. Si borras uno, sus puntos se van con él.' },

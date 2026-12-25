@@ -88,14 +88,14 @@ export function SuitSymbol({ symbol, color, size }: { symbol: string; color: str
 }
 
 /** La carta de un arcano menor: tu foto, la del Rider-Waite o la dibujada para un palo inventado. */
-export function MinorCard({ card, width, color }: { card: string; width: number; color?: string }) {
+export function MinorCard({ card, width, color, reversed }: { card: string; width: number; color?: string; reversed?: boolean }) {
   const { theme, C } = useTheme();
   const { data } = useStore();
   const own = data.cardPhotos[card] ? photoUri(data.cardPhotos[card]) : null;
   const source = own ? { uri: own } : ART[card];
   const read = readCard(allSuits(data), card);
   return (
-    <View accessible accessibilityLabel={`Carta ${cardName(data, card)}`} style={{ width, height: width / RATIO, borderWidth: 3, borderColor: color ?? C.text, borderRadius: theme.id === 'sintonia' ? width * 0.12 : 0, overflow: 'hidden', backgroundColor: PAPER }}>
+    <View accessible accessibilityLabel={`Carta ${cardName(data, card)}${reversed ? ', invertida' : ''}`} style={{ transform: [{ rotate: reversed ? '180deg' : '0deg' }], width, height: width / RATIO, borderWidth: 3, borderColor: color ?? C.text, borderRadius: theme.id === 'sintonia' ? width * 0.12 : 0, overflow: 'hidden', backgroundColor: PAPER }}>
       {source ? <Image source={source} resizeMode="cover" style={FILL} /> : read && <DrawnCard suit={read.suit} n={read.n} />}
     </View>
   );

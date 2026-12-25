@@ -26,11 +26,11 @@ function arcanaImage(arcana: Arcana): ImageSourcePropType | undefined {
 }
 
 /** La carta de un arcano: tu imagen, la original del Rider-Waite o, si es inventado, su número. */
-export function ArcanaCard({ arcana, width, color }: { arcana: Arcana; width: number; color?: string }) {
+export function ArcanaCard({ arcana, width, color, reversed }: { arcana: Arcana; width: number; color?: string; reversed?: boolean }) {
   const { theme, C, type } = useTheme();
   const source = arcanaImage(arcana);
   return (
-    <View accessible accessibilityLabel={`Carta ${arcana.name}`} style={{ width, height: width / RATIO, borderWidth: 3, borderColor: color ?? C.text, borderRadius: theme.id === 'sintonia' ? width * 0.12 : 0, overflow: 'hidden', backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible accessibilityLabel={`Carta ${arcana.name}${reversed ? ', invertida' : ''}`} style={{ transform: [{ rotate: reversed ? '180deg' : '0deg' }], width, height: width / RATIO, borderWidth: 3, borderColor: color ?? C.text, borderRadius: theme.id === 'sintonia' ? width * 0.12 : 0, overflow: 'hidden', backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
       {source ? (
         <Image source={source} resizeMode="cover" style={FILL} />
       ) : (

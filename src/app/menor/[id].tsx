@@ -2,17 +2,20 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Portrait } from '../../components/card-art';
+import { CardActions, useTurning } from '../../components/card-actions';
 import { Celebration } from '../../components/celebration';
 import { Memory } from '../../components/memory';
 import { MinorCard } from '../../components/minor-card';
 import { MinorForm } from '../../components/minor-form';
 import { PointsPicker } from '../../components/points-form';
 import { useTheme } from '../../components/theme';
+import { Tour } from '../../components/tour';
 import { Button, ConfirmButton, goBack, Screen, Slab, Txt } from '../../components/ui';
 import { raise, type Outcome } from '../../lib/game';
 import { addRaise, allSuits, cardName, MINOR_LEVEL, minorView, readCard } from '../../lib/minor';
 import { EVENT_POINTS, EVENT_STATS, newId, removeMinor, setMemory, type Points } from '../../lib/model';
 import { useStore } from '../../lib/store';
+import { sideMeaning, storyOf } from '../../lib/turns';
 
 /** El único registro de un arcano menor: subirlo un nivel. Contarlo y dar puntos es opcional. */
 function Raise({ name, level, onSave }: { name: string; level: number; onSave: (story: string, points: Points) => void }) {
@@ -44,10 +47,12 @@ export default function MinorScreen() {
   const { data, update } = useStore();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [editing, setEditing] = useState(false);
+  const turning = useTurning(id);
   const minor = data.minors.find((k) => k.id === id);
-  if (!minor) return <Screen back title="Social Link"><Txt>Este Social Link ya no existe.</Txt></Screen>;
+  if (!minor) return <Screen back title="Social Link">{turning.view ?? <Txt>Este Social Link ya no existe.</Txt>}</Screen>;
 
-  const { level, ups } = minorView(data, minor.id);
+  const { level } = minorView(data, minor.id);
+  const story = storyOf(data, minor.id);
   const full = level === MINOR_LEVEL;
   const color = full ? C.gold : readCard(allSuits(data), minor.card)?.suit.color ?? C.text;
   const grow = (story: string, points: Points) => {
@@ -61,10 +66,12 @@ export default function MinorScreen() {
         <MinorForm minor={minor} onCancel={() => setEditing(false)} onSave={(draft) => { update((d) => ({ ...d, minors: d.minors.map((k) => (k.id === minor.id ? { ...k, ...draft } : k)) })); setEditing(false); }} />
       ) : (
         <Slab edge={color} style={[ui.card, { flexDirection: 'row', gap: 18 }]}>
-          <MinorCard card={minor.card} width={124} color={color} />
+          <MinorCard card={minor.card} width={124} color={color} reversed={minor.reversed} />
           <View style={{ flex: 1, gap: 6 }}>
             <Portrait name={minor.name} photo={minor.photo} size={92} color={color} />
             <Txt kind="name">{cardName(data, minor.card)}</Txt>
+            {minor.reversed && <Txt style={{ color: C.gold, fontWeight: '700' }}>Invertida</Txt>}
+            <Txt kind="dim">{sideMeaning(data, { card: minor.card }, minor.reversed)}</Txt>
             <Txt kind="dim">Arcano menor</Txt>
           </View>
         </Slab>
@@ -78,8 +85,10 @@ export default function MinorScreen() {
       {!full && <Txt kind="heading">Subir de nivel</Txt>}
       {!full && <Raise key={level} name={minor.name} level={level} onSave={grow} />}
 
-      {ups.length > 0 && <Txt kind="heading">Historia juntos</Txt>}
-      {[...ups].reverse().map((u) => <Memory key={u.entry.id} title={`Nivel ${u.level}`} entry={u.entry} onSave={(text) => update((d) => setMemory(d, u.entry.id, text))} />)}
+      <CardActions id={minor.id} onTurn={turning.show} />
+
+      {story.length > 0 && <Txt kind="heading">Historia juntos</Txt>}
+      {[...story].reverse().map((u) => <Memory key={u.entry.id} title={u.title} of={u.of} entry={u.entry} onSave={(text) => update((d) => setMemory(d, u.entry.id, text))} />)}
 
       {!editing && (
         <View style={{ gap: 10, marginTop: 14 }}>
@@ -89,6 +98,8 @@ export default function MinorScreen() {
         </View>
       )}
 
+      <Tour id="carta" />
+      {turning.view}
       {outcome && (
         <Celebration
           key={outcome.entry.id}
