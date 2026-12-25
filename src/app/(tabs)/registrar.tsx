@@ -58,7 +58,7 @@ export default function Registrar() {
     <Screen title="Registrar">
       {weekly && (
         <Spot id="weekly"><Slab edge={weekly.stat.color} style={ui.card}>
-          <Txt kind="dim">Stat de la semana</Txt>
+          <Txt kind="dim">Estadística de la semana</Txt>
           <Txt kind="name" style={{ color: weekly.stat.color }}>{weekly.stat.name}</Txt>
           <Txt>
             {!weekly.ready

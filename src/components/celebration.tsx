@@ -594,7 +594,7 @@ export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcom
             )}
             {minor && <MinorUp gain={minor} />}
             {gains.map((g) => <GainRow key={g.stat.id} gain={g} />)}
-            {entry.bonus && <Txt kind="dim">Incluye +1 por la stat de la semana.</Txt>}
+            {entry.bonus && <Txt kind="dim">Incluye +1 por la estadística de la semana.</Txt>}
             <View style={ui.row}>
               <Button label="Continuar" onPress={next} />
               <Button quiet label="Deshacer" onPress={onUndo} />

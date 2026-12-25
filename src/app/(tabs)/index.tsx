@@ -22,7 +22,7 @@ export default function Stats() {
   const { stats, cap, unlocked, weekly } = game;
   const maxed = stats.filter((s) => s.rank === cap).length;
   return (
-    <Screen title="Stats">
+    <Screen title="Estadísticas">
       <WebNotices />
       <Spot id="star"><StarChart game={game} /></Spot>
       {unlocked && stats.some((s) => s.stat.ranks.length === BASE_TITLES) && (
@@ -34,7 +34,7 @@ export default function Stats() {
       )}
       {weekly?.ready && (
         <Slab edge={weekly.stat.color} style={ui.card}>
-          <Txt>Stat de la semana: <Txt style={{ color: weekly.stat.color }}>{weekly.stat.name}</Txt></Txt>
+          <Txt>Estadística de la semana: <Txt style={{ color: weekly.stat.color }}>{weekly.stat.name}</Txt></Txt>
         </Slab>
       )}
       {maxed > 0 && !unlocked && <Txt>{maxed} de {stats.length} al máximo</Txt>}

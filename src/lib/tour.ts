@@ -10,20 +10,20 @@ export type TourId = 'stats' | 'registrar' | 'links' | 'link' | 'carta' | 'histo
 
 export const CARDS: Record<CardId, Card> = {
   intro: {
-    title: 'Tu vida, en stats',
+    title: 'Tu vida, en estadísticas',
     points: [
       { head: 'Haz algo', text: 'Leer, entrenar, ayudar a alguien… Lo importante pasa fuera de la app.' },
-      { head: 'Regístralo', text: 'Tócalo en Carmin y ganarás puntos en las stats que trabaja.' },
-      { head: 'Crece', text: 'Tus stats suben de rango, y tus relaciones también tienen su sitio.' },
+      { head: 'Regístralo', text: 'Tócalo en Carmin y ganarás puntos en las estadísticas que trabaja.' },
+      { head: 'Crece', text: 'Tus estadísticas suben de rango, y tus relaciones también tienen su sitio.' },
     ],
   },
   stats: {
-    title: 'Stats y rangos',
+    title: 'Estadísticas y rangos',
     points: [
-      { head: 'Suben con puntos', text: 'Cada actividad da puntos a una o varias stats. Al llenar la barra, la stat sube de rango y estrena nombre.' },
-      { head: 'Brillan si las cuidas', text: 'Una stat que trabajas brilla. Si la dejas semanas, se apaga, pero nunca pierde lo ganado.' },
+      { head: 'Suben con puntos', text: 'Cada actividad da puntos a una o varias estadísticas. Al llenar la barra, la estadística sube de rango y estrena nombre.' },
+      { head: 'Brillan si las cuidas', text: 'Una estadística que trabajas brilla. Si la dejas semanas, se apaga, pero nunca pierde lo ganado.' },
       { head: 'Buscan el equilibrio', text: 'Si una va muy por delante, su siguiente rango cuesta más. Las descuidadas cuestan menos.' },
-      { head: 'Stat de la semana', text: 'Cada lunes se elige la que menos has trabajado. La primera vez que la subas, te da un punto extra.' },
+      { head: 'Estadística de la semana', text: 'Cada lunes se elige la que menos has trabajado. La primera vez que la subas, te da un punto extra.' },
     ],
   },
   links: {
@@ -32,7 +32,7 @@ export const CARDS: Record<CardId, Card> = {
       { head: 'Tu gente', text: 'Un Social Link es alguien que te importa: un amigo, tu familia, un grupo. A cada uno le das un arcano.' },
       { head: 'Momentos ★', text: 'Una charla, un plan, algo especial. Hacen que el vínculo brille. Cuenta uno al día por persona.' },
       { head: 'Avances', text: 'El rango solo sube cuando cuentas algo que hizo avanzar la relación. Tú decides cuándo, y queda guardado en su historia.' },
-      { head: 'También te hacen crecer', text: 'Puedes unir a cada persona una stat: subirá un poco cada vez que se vean.' },
+      { head: 'También te hacen crecer', text: 'Puedes unir a cada persona una estadística: subirá un poco cada vez que se vean.' },
     ],
   },
   arcana: {
@@ -48,10 +48,10 @@ export const CARDS: Record<CardId, Card> = {
   create: {
     title: 'Hazla tuya',
     points: [
-      { head: 'Stats', text: 'En Ajustes creas las tuyas, con su color y los nombres de sus rangos. También puedes cambiar las que ya hay.' },
-      { head: 'Actividades', text: 'En Ajustes añades lo que haces a menudo y decides cuántos puntos da a cada stat.' },
+      { head: 'Estadísticas', text: 'En Ajustes creas las tuyas, con su color y los nombres de sus rangos. También puedes cambiar las que ya hay.' },
+      { head: 'Actividades', text: 'En Ajustes añades lo que haces a menudo y decides cuántos puntos da a cada estadística.' },
       { head: 'Actividades de una vez', text: 'En Registrar, para algo puntual. Al completarla da sus puntos y desaparece de la lista.' },
-      { head: 'Eventos personalizados', text: 'Dentro de un Social Link, para un momento distinto. Eliges sus estrellas y qué stats sube, solo por esa vez.' },
+      { head: 'Eventos personalizados', text: 'Dentro de un Social Link, para un momento distinto. Eliges sus estrellas y qué estadísticas sube, solo por esa vez.' },
     ],
   },
   profile: {
@@ -59,7 +59,7 @@ export const CARDS: Record<CardId, Card> = {
     points: [
       { head: 'Tus cuatro arcanos', text: 'Personalidad, nacimiento, signo y favorito. Elige cuál te representa.' },
       { head: 'El test', text: 'Son 24 preguntas para saber a qué arcano te pareces. Se puede dejar a medias y repetir.' },
-      { head: 'Cartas y gráficas', text: 'Tus rachas, tu mejor stat, los días que más registras… Se llenan solas mientras usas la app.' },
+      { head: 'Cartas y gráficas', text: 'Tus rachas, tu mejor estadística, los días que más registras… Se llenan solas mientras usas la app.' },
     ],
   },
 };
@@ -68,13 +68,13 @@ export const TOURS: Record<TourId, Step[]> = {
   stats: [
     { card: 'intro' },
     { card: 'stats' },
-    { spot: 'star', title: 'Tu estrella', text: 'Cada punta es una stat. Cuanto más sube, más se llena por ese lado.' },
-    { spot: 'stat', title: 'Cada stat, de cerca', text: 'El número es su rango y debajo va el nombre que tiene ahora. La barra dice cuánto falta para el siguiente.' },
+    { spot: 'star', title: 'Tu estrella', text: 'Cada punta es una estadística. Cuanto más sube, más se llena por ese lado.' },
+    { spot: 'stat', title: 'Cada estadística, de cerca', text: 'El número es su rango y debajo va el nombre que tiene ahora. La barra dice cuánto falta para el siguiente.' },
     { spot: 'tabs', title: 'Muévete por aquí', text: 'El botón del centro es para registrar. Cada pantalla te contará lo suyo la primera vez que entres.' },
   ],
   registrar: [
     { spot: 'activity', title: 'Toca lo que hiciste', text: 'Así de simple: ganas los puntos que ves. Si te equivocas, puedes deshacerlo al momento.' },
-    { spot: 'weekly', title: 'Stat de la semana', text: 'La que menos has trabajado. Súbela una vez esta semana y te da un punto extra.' },
+    { spot: 'weekly', title: 'Estadística de la semana', text: 'La que menos has trabajado. Súbela una vez esta semana y te da un punto extra.' },
     { spot: 'once', title: 'Solo una vez', text: 'Para algo que no vas a repetir: un examen, un trámite, un reto. La creas, la completas y se va.' },
     { card: 'create' },
   ],
@@ -88,7 +88,7 @@ export const TOURS: Record<TourId, Step[]> = {
   link: [
     { spot: 'link-rank', title: 'Rango y brillo', text: 'El rango cuenta hasta dónde ha llegado la relación, y la barra se llena con él. El brillo de la carta va aparte: se apaga si pasa el tiempo sin verse.' },
     { spot: 'link-advance', title: 'La relación avanzó', text: 'Escribe qué pasó y sube de rango. Es lo único que lo sube.' },
-    { spot: 'link-moment', title: 'Un momento juntos', text: 'Toca el que más se parezca. Da brillo y, si tiene stat, también puntos.' },
+    { spot: 'link-moment', title: 'Un momento juntos', text: 'Toca el que más se parezca. Da brillo y, si tiene estadística, también puntos.' },
     { spot: 'link-event', title: 'Evento personalizado', text: '¿No encaja ninguno? Invéntalo: nombre, estrellas y puntos, solo por esta vez.' },
   ],
   carta: [
@@ -100,11 +100,11 @@ export const TOURS: Record<TourId, Step[]> = {
   perfil: [
     { card: 'profile' },
     { spot: 'my-arcana', title: 'Descúbrelos', text: 'Toca una carta para saber de dónde sale. En Personalidad está el test.' },
-    { spot: 'gear', title: 'Ajustes', text: 'El tema, tus stats, tus actividades y la copia de seguridad están aquí.' },
+    { spot: 'gear', title: 'Ajustes', text: 'El tema, tus estadísticas, tus actividades y la copia de seguridad están aquí.' },
   ],
   ajustes: [
     { spot: 'theme', title: 'Cambia de aspecto', text: 'Cinco temas, cada uno con sus formas y sus animaciones. Pruébalos sin miedo: no afectan a tus datos.' },
-    { spot: 'set-stats', title: 'Tus stats', text: 'Cámbiales el nombre, el color o los rangos, y crea las que te falten.' },
+    { spot: 'set-stats', title: 'Tus estadísticas', text: 'Cámbiales el nombre, el color o los rangos, y crea las que te falten.' },
     { spot: 'set-activities', title: 'Tus actividades', text: 'Añade las tuyas y toca «Editar» para decidir qué puntos dan.' },
     { spot: 'backup', title: 'Guarda una copia', text: 'Tus datos solo viven en este dispositivo. Guarda una copia de vez en cuando.' },
   ],

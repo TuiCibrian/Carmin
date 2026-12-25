@@ -12,7 +12,7 @@ import { useTheme } from './theme';
 
 /** Las pestañas en orden. «Registrar» va en el centro, con su propio botón. */
 export const TABS = [
-  { name: 'index', title: 'Stats', d: 'M12 2.500l2.800 6.200 6.700.7-5 4.500 1.400 6.600-5.900-3.400-5.900 3.400 1.400-6.600-5-4.500 6.700-.7z' },
+  { name: 'index', title: 'Estadísticas', d: 'M12 2.500l2.800 6.200 6.700.7-5 4.500 1.400 6.600-5.900-3.400-5.900 3.400 1.400-6.600-5-4.500 6.700-.7z' },
   { name: 'links', title: 'Social Links', d: 'M12 20.500C5 15.500 3 12 3 8.800 3 6 5 4 7.500 4 9.500 4 11.200 5.200 12 7c.8-1.800 2.500-3 4.500-3C19 4 21 6 21 8.800c0 3.200-2 6.700-9 11.700z' },
   { name: 'registrar', title: 'Registrar', d: 'M12 4v16M4 12h16' },
   { name: 'historial', title: 'Historial', d: 'M4 6h16M4 12h16M4 18h10' },

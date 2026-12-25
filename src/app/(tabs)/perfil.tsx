@@ -64,7 +64,7 @@ export default function Perfil() {
   const facts = [
     { label: 'En el camino', value: String(days), note: days === 1 ? 'día' : 'días', color: C.gold },
     { label: 'Mejor racha', value: String(streak.best), note: `${streak.best === 1 ? 'día' : 'días'} · ahora, ${streak.now}`, color: theme.star.fill },
-    { label: 'Tu mejor stat', value: best.stat.name, note: `${titleFor(best.stat, best.rank)} · rango ${best.rank}`, color: best.stat.color },
+    { label: 'Tu mejor estadística', value: best.stat.name, note: `${titleFor(best.stat, best.rank)} · rango ${best.rank}`, color: best.stat.color },
     ...(links[0] ? [{ label: 'Tu vínculo más fuerte', value: links[0].link.name, note: `Rango ${links[0].rank}`, color: C.gold }] : []),
     { label: 'Tu día fuerte', value: DAYS[strong][0].toUpperCase() + DAYS[strong].slice(1), note: plural(byDay[strong], 'registro', 'registros'), color: theme.star.fill },
     { label: 'Registros', value: String(count), note: `${plural(data.links.length + data.minors.length, 'Social Link', 'Social Links')}`, color: C.gold },
@@ -111,7 +111,7 @@ export default function Perfil() {
             const day = new Date(from);
             return { label: i === 7 ? 'Ahora' : `${day.getDate()}/${day.getMonth() + 1}`, value, detail: `${i === 7 ? 'Esta semana' : `Semana del ${day.toLocaleDateString('es', { day: 'numeric', month: 'long' })}`}: ${plural(value, 'punto', 'puntos')}` };
           })} />
-          <StatBars title="Puntos por stat" rows={data.stats.map((stat) => ({ stat, value: pointsOf(log, stat.id) }))} />
+          <StatBars title="Puntos por estadística" rows={data.stats.map((stat) => ({ stat, value: pointsOf(log, stat.id) }))} />
           <Columns title="Qué días registras más" start={strong} columns={byDay.map((value, i) => ({ label: 'LMXJVSD'[i], value, detail: `Los ${DAYS[i].replace(/([^s])$/, '$1s')}: ${plural(value, 'registro', 'registros')}` }))} />
         </>
       )}
