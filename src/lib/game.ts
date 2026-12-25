@@ -181,7 +181,7 @@ export type LinkView = {
   /** Nivel base más los avances que has contado. */
   rank: number;
   glow: Glow;
-  /** Cuánto brilla, de 0 a 1. Es una referencia: no lleva a ningún rango. */
+  /** Cuánto brilla, de 0 a 1. Es una referencia: no lleva a ningún rango. Con el vínculo completo, siempre llena. */
   warmth: number;
   /** Días desde el último momento; null si aún no hay ninguno. */
   idle: number | null;
@@ -197,11 +197,11 @@ export function linkView(data: AppData, link: Link, now: number): LinkView {
   // Lo de antes de cambiar de carta es historia: el brillo empieza de nuevo.
   for (const { at: day, affinity = 0 } of moments) if (day >= link.createdAt) until = Math.min(day + GLOW_MAX, Math.max(until, day) + affinity * GLOW_PER_POINT);
   const last = moments.at(-1)?.at;
+  const rank = at(ups.length);
   return {
-    link, ups,
-    rank: at(ups.length),
+    link, ups, rank,
     glow: now < until ? 'on' : now < until + GLOW_FADE ? 'fading' : 'off',
-    warmth: Math.min(1, Math.max(0, (until + GLOW_FADE - now) / (GLOW_MAX + GLOW_FADE))),
+    warmth: rank === LINK_RANK ? 1 : Math.min(1, Math.max(0, (until + GLOW_FADE - now) / (GLOW_MAX + GLOW_FADE))),
     idle: last === undefined ? null : Math.max(0, Math.floor((now - last) / DAY)),
   };
 }

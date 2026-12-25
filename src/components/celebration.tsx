@@ -283,12 +283,12 @@ function OldTv({ delay, k }: { delay: number; k: number }) {
 }
 
 /** Un Social Link sube de rango: la carta cae y se da la vuelta. En el 10 gira más y se corona de estrellas. */
-function LinkUp({ gain, story, first, onNext, onUndo }: { gain: LinkGain; story?: string; /** Acaba de nacer: aunque empiece en el 10, aún no hay nada que coronar. */ first?: boolean; onNext: () => void; onUndo?: () => void }) {
+function LinkUp({ gain, story, first, onNext, onUndo }: { gain: LinkGain; story?: string; /** Acaba de nacer: presenta su arcano. Si empieza en el 10, se corona igual. */ first?: boolean; onNext: () => void; onUndo?: () => void }) {
   const { data } = useStore();
   const { theme, C, ui } = useTheme();
   const { width, height } = useWindowDimensions();
   const { link, after } = gain;
-  const full = !first && after === LINK_RANK;
+  const full = after === LINK_RANK;
   // Al máximo con la carta invertida hay otra animación. Que exista no se avisa en ningún sitio.
   const climb = full && link.reversed ? CLIMB[theme.id] : undefined;
   const peak = climb ? 250 + climb.ms * 0.8 : 1200;
@@ -335,7 +335,7 @@ function LinkUp({ gain, story, first, onNext, onUndo }: { gain: LinkGain; story?
       {climb ? <Slam delay={peak - 120}>{plate}</Slam> : plate}
       <Slam delay={full ? peak : 480}><Banner text={full ? `Rango ${after} MAX` : `Rango ${after}`} max={56} color={color} /></Slam>
       <Rise delay={reveal}>
-        {first && arcana && (
+        {first && !full && arcana && (
           <Slab style={ui.card}>
             <Txt kind="name" style={{ textAlign: 'center' }}>{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>
             {!!arcana.meaning && <Txt style={{ textAlign: 'center' }}>{arcana.meaning}</Txt>}
@@ -343,6 +343,7 @@ function LinkUp({ gain, story, first, onNext, onUndo }: { gain: LinkGain; story?
         )}
         {(full || !!story) && (
           <Slab style={ui.card}>
+            {first && arcana && <Txt kind="name" style={{ textAlign: 'center' }}>{[arcana.number, arcana.name].filter(Boolean).join(' · ')}</Txt>}
             {full && <Txt style={{ textAlign: 'center' }}>Vínculo completo. {arcana && farewell(arcana, link.reversed)}</Txt>}
             {!!story && <Txt style={{ textAlign: 'center' }}>«{story}»</Txt>}
           </Slab>

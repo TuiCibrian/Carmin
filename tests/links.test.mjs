@@ -141,3 +141,9 @@ test('El Universo no se puede inventar, pero nombres parecidos sí', () => {
   for (const name of ['El Universo', ' universo ', 'EL  UNIVERSO', 'El Univérso!', 'Universo.', 'The Universe']) assert.ok(m.reservedArcana(name), name);
   for (const name of ['El Universitario', 'Multiverso', 'El Universo de Ana', 'El Mundo', '']) assert.ok(!m.reservedArcana(name), name);
 });
+test('en el rango 10 la barra está llena aunque acabe de crearse; el brillo sigue apagándose', () => {
+  const eva = { ...ana, id: 'eva', base: 10 };
+  const at = (link, day) => g.linkView({ ...base, links: [link] }, link, T0 + day * DAY);
+  assert.deepEqual([at(eva, 0).warmth, at(eva, 400).warmth, at(eva, 400).glow], [1, 1, 'off']);
+  assert.ok(at({ ...eva, base: 9 }, 0).warmth < 1);
+});
