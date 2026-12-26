@@ -9,6 +9,7 @@ import { PassionOne_700Bold } from '@expo-google-fonts/passion-one/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { Notch } from '../components/notch';
 import { ThemeProvider, useTheme } from '../components/theme';
 import { StoreProvider, useStore } from '../lib/store';
 
@@ -36,7 +37,7 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
   return (
     <StoreProvider>
-      <ThemeProvider><Screens /></ThemeProvider>
+      <ThemeProvider><Notch><Screens /></Notch></ThemeProvider>
     </StoreProvider>
   );
 }
