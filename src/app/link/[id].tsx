@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { AdvanceForm } from '../../components/advance-form';
 import { ArcanaCard, Portrait, RATIO } from '../../components/card-art';
 import { Glow } from '../../components/effects';
 import { CardActions, useTurning } from '../../components/card-actions';
@@ -23,20 +24,6 @@ function status({ glow, idle, link }: LinkView): string {
   return glow === 'on' ? `${ago}.` : `${ago}. ¿Y si le escribes a ${link.name}?`;
 }
 
-/** Lo único que sube el rango: contar qué pasó. */
-function Advance({ link, rank, onSave }: { link: string; rank: number; onSave: (story: string) => void }) {
-  const { C, ui } = useTheme();
-  const [story, setStory] = useState('');
-  return (
-    <Slab edge={C.gold} style={ui.card}>
-      <Txt>¿Qué pasó que te hizo sentir que tu relación con {link} avanzó?</Txt>
-      <TextInput multiline style={[ui.input, ui.area]} accessibilityLabel="Qué pasó" placeholder="Cuéntalo con tus palabras" placeholderTextColor={C.dim} value={story} onChangeText={setStory} />
-      <View style={ui.row}><Button label={`Subir al rango ${rank + 1}`} disabled={!story.trim()} onPress={() => { onSave(story); setStory(''); }} /></View>
-      <Txt kind="dim">Es lo único que sube el rango. Tú decides cuándo.</Txt>
-    </Slab>
-  );
-}
-
 export default function LinkScreen() {
   const { C, type, ui } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,6 +31,8 @@ export default function LinkScreen() {
   const [outcome, show, clear] = useShown<Outcome>();
   const [editing, setEditing] = useState(false);
   const [custom, setCustom] = useState(false);
+  /** El modal de avanzar: abierto por ti, o por la app al juntarse bastantes estrellas. */
+  const [telling, setTelling] = useState<'own' | 'asked' | null>(null);
   const turning = useTurning(id);
   const link = data.links.find((k) => k.id === id);
   if (!link) return <Screen back title="Social Link">{turning.view ?? <Txt>Este Social Link ya no existe.</Txt>}</Screen>;
@@ -63,6 +52,7 @@ export default function LinkScreen() {
     if (show(next)) update((d) => addMoment(d, next.entry));
   };
   const grow = (story: string) => {
+    setTelling(null);
     const next = advance(data, link, story, newId());
     if (show(next)) update((d) => addMoment(d, next.entry));
   };
@@ -83,15 +73,15 @@ export default function LinkScreen() {
       <Spot id="link-rank"><Slab style={ui.card}>
         <Txt style={{ ...type(36), color }}>Rango {rank}</Txt>
         {rank === LINK_RANK && <Txt>Vínculo completo</Txt>}
+        {view.stars > 0 && <Spot id="link-stars"><Txt accessibilityLabel={view.stars === 1 ? '1 estrella' : `${view.stars} estrellas`} style={{ color: C.gold, fontSize: 22, lineHeight: 28, letterSpacing: 4 }}>{'★'.repeat(view.stars)}</Txt></Spot>}
         <Bar value={rank / LINK_RANK} color={color} height={12} />
         <Txt kind="dim">{status(view)}</Txt>
+        {rank < LINK_RANK && <Spot id="link-advance" style={ui.row}><Button label="Contar un avance" onPress={() => setTelling('own')} /></Spot>}
       </Slab></Spot>
-
-      {rank < LINK_RANK && <Txt kind="heading">La relación avanzó</Txt>}
-      {rank < LINK_RANK && <Spot id="link-advance"><Advance link={link.name} rank={rank} onSave={grow} /></Spot>}
+      {telling && <AdvanceForm name={link.name} rank={rank} asked={telling === 'asked'} onSave={grow} onCancel={() => setTelling(null)} />}
 
       <Txt kind="heading">Registrar un momento</Txt>
-      <Txt kind="dim">Hace que brille{stat ? ` y da un punto de ${stat.name}` : ''}. No cambia el rango.</Txt>
+      <Txt kind="dim">{rank === LINK_RANK ? 'Hace que brille' : 'Hace que brille y suma estrellas'}{stat ? `. También da un punto de ${stat.name}` : ''}.</Txt>
       {done && <Txt>El momento de hoy ya está registrado. Mañana podrás añadir otro.</Txt>}
       {!done && <Spot id="link-moment" style={{ gap: 14 }}>{MOMENTS.map((m) => (
         <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={m.name} onPress={() => add(m)}>
@@ -133,7 +123,8 @@ export default function LinkScreen() {
       <Tour id="link" />
       {data.tour?.includes('link') && <Tour id="carta" />}
       {/* Espera a que haya historia, y a que termine lo que se esté celebrando. */}
-      {data.tour?.includes('carta') && story.length > 0 && !outcome && !turning.view && <Tour id="historia" />}
+      {data.tour?.includes('carta') && view.stars > 0 && !outcome && !turning.view && !telling && <Tour id="estrellas" />}
+      {data.tour?.includes('carta') && (view.stars === 0 || data.tour.includes('estrellas')) && story.length > 0 && !outcome && !turning.view && !telling && <Tour id="historia" />}
       {turning.view}
       {outcome && (
         <Celebration
@@ -141,7 +132,7 @@ export default function LinkScreen() {
           outcome={outcome}
           log={data.log}
           onUndo={() => { update((d) => ({ ...d, log: d.log.filter((l) => l.id !== outcome.entry.id) })); clear(); }}
-          onClose={clear}
+          onClose={() => { clear(); if (!outcome.entry.up && view.ready) setTelling('asked'); }}
         />
       )}
     </Screen>

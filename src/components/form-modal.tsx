@@ -8,9 +8,9 @@ import { Button, Slab, Txt } from './ui';
  * Todo lo que se crea o se edita en la app. Los botones quedan siempre a la vista y lo demás se desplaza.
  * Tocar fuera no lo cierra; al salir con cambios sin guardar, pregunta.
  */
-export function FormModal({ title, edge, draft, hint, save, disabled, onSave, onClose, children }: {
+export function FormModal({ title, edge, draft, hint, save, cancel = 'Cancelar', disabled, onSave, onClose, children }: {
   title: string; edge?: string; /** Lo que lleva escrito: si no es lo mismo que al abrir, hay algo que perder. */ draft: unknown;
-  /** Qué falta para poder guardar. */ hint?: string; save: string; disabled?: boolean; onSave: () => void; onClose: () => void; children: ReactNode;
+  /** Qué falta para poder guardar. */ hint?: string; save: string; cancel?: string; disabled?: boolean; onSave: () => void; onClose: () => void; children: ReactNode;
 }) {
   const { C, ui } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
@@ -37,7 +37,7 @@ export function FormModal({ title, edge, draft, hint, save, disabled, onSave, on
             ) : (
               <View style={{ gap: 8 }}>
                 {hint && <Txt kind="dim" style={{ textAlign: 'center' }}>{hint}</Txt>}
-                <View style={[ui.row, { justifyContent: 'center' }]}><Button label={save} disabled={disabled} onPress={submit} /><Button quiet label="Cancelar" onPress={leave} /></View>
+                <View style={[ui.row, { justifyContent: 'center' }]}><Button label={save} disabled={disabled} onPress={submit} /><Button quiet label={cancel} onPress={leave} /></View>
               </View>
             )}
           </Slab>

@@ -6,7 +6,7 @@ export type CardId = 'intro' | 'stats' | 'links' | 'arcana' | 'create' | 'profil
 export type Card = { title: string; points: { head: string; text: string }[] };
 /** Una tarjeta a pantalla completa, o un foco sobre una parte de la pantalla. */
 export type Step = { card: CardId } | { spot: string; title: string; text: string };
-export type TourId = 'stats' | 'registrar' | 'links' | 'link' | 'menor' | 'carta' | 'historia' | 'arcanos' | 'historial' | 'perfil' | 'ajustes';
+export type TourId = 'stats' | 'registrar' | 'links' | 'link' | 'menor' | 'carta' | 'estrellas' | 'historia' | 'arcanos' | 'historial' | 'perfil' | 'ajustes';
 
 export const CARDS: Record<CardId, Card> = {
   intro: {
@@ -88,8 +88,8 @@ export const TOURS: Record<TourId, Step[]> = {
   ],
   link: [
     { spot: 'link-rank', title: 'Rango y brillo', text: 'El rango cuenta hasta dónde ha llegado la relación, y la barra se llena con él. El brillo de la carta va aparte: se apaga si pasa el tiempo sin verse.' },
-    { spot: 'link-advance', title: 'La relación avanzó', text: 'Escribe qué pasó y sube de rango. Es lo único que lo sube, y queda guardado en su historia.' },
-    { spot: 'link-moment', title: 'Un momento juntos', text: 'Toca el que más se parezca. Da brillo y, si tiene estadística, también puntos.' },
+    { spot: 'link-advance', title: 'La relación avanzó', text: 'Cuando lo sientas, cuenta qué pasó y sube de rango. Es lo único que lo sube, y queda guardado en su historia.' },
+    { spot: 'link-moment', title: 'Un momento juntos', text: 'Toca el que más se parezca. Da brillo y estrellas y, si tiene estadística, también puntos.' },
     { spot: 'link-event', title: 'Evento personalizado', text: '¿No encaja ninguno? Invéntalo: nombre, estrellas y puntos, solo por esta vez.' },
   ],
   menor: [
@@ -98,6 +98,9 @@ export const TOURS: Record<TourId, Step[]> = {
   ],
   carta: [
     { spot: 'link-card', title: 'Su carta', text: 'Inviértela si el vínculo se vive de otra manera: hacia dentro, a destiempo, con sus dudas. Cuentas qué pasó y cambia su significado, no lo que han avanzado. Aquí también puedes darle otro arcano.' },
+  ],
+  estrellas: [
+    { spot: 'link-stars', title: 'Las estrellas', text: 'Se juntan con cada momento. De vez en cuando te preguntaré si la relación avanzó, y puedes decir que todavía no. Con cada rango empiezan de nuevo.' },
   ],
   historia: [
     { spot: 'link-story', title: 'Lo que han vivido', text: 'Aquí queda cada avance y cada cambio de carta. Con «Editar recuerdo» puedes reescribir lo que contaste.' },

@@ -165,7 +165,7 @@ export function suggestion(data: AppData, statId: string): Activity | undefined 
   return data.activities.filter((a) => a.points[statId] > 0).sort((a, b) => b.points[statId] - a.points[statId])[0];
 }
 
-/** Lo que se puede hacer juntos y cuánto brillo da. No sube el rango. */
+/** Lo que se puede hacer juntos y cuántas estrellas da: son días de brillo, y al juntar bastantes la app pregunta. No suben el rango. */
 export const MOMENTS = [
   { id: 'charla', name: 'Charla', hint: 'Una llamada o un café', affinity: 1 },
   { id: 'plan', name: 'Plan juntos', hint: 'Quedar y pasar un rato', affinity: 2 },
@@ -176,6 +176,9 @@ const GLOW_PER_POINT = 7 * DAY;
 const GLOW_MAX = 30 * DAY;
 const GLOW_FADE = 14 * DAY;
 
+/** Estrellas para que la app pregunte si la relación avanzó, desde cada rango: cada vez más. */
+const STARS = [3, 3, 4, 5, 5, 6, 7, 8, 9];
+
 export type LinkView = {
   link: Link;
   /** Nivel base más los avances que has contado. */
@@ -185,6 +188,10 @@ export type LinkView = {
   idle: number | null;
   /** Avances, del más antiguo al más nuevo. */
   ups: { rank: number; entry: LogEntry }[];
+  /** Estrellas de los momentos desde el último avance. Con cada rango vuelven a empezar. */
+  stars: number;
+  /** Ya hay bastantes para preguntar si la relación avanzó. */
+  ready: boolean;
 };
 
 export function linkView(data: AppData, link: Link, now: number): LinkView {
@@ -196,8 +203,12 @@ export function linkView(data: AppData, link: Link, now: number): LinkView {
   for (const { at: day, affinity = 0 } of moments) if (day >= link.createdAt) until = Math.min(day + GLOW_MAX, Math.max(until, day) + affinity * GLOW_PER_POINT);
   const last = moments.at(-1)?.at;
   const rank = at(ups.length);
+  const enough = STARS[rank - 1] ?? 0;
+  const since = moments.slice(moments.findLastIndex((l) => l.up) + 1).reduce((sum, l) => sum + (l.affinity ?? 0), 0);
   return {
     link, ups, rank,
+    stars: Math.min(enough, since),
+    ready: rank < LINK_RANK && since >= enough,
     glow: now < until ? 'on' : now < until + GLOW_FADE ? 'fading' : 'off',
     idle: last === undefined ? null : Math.max(0, Math.floor((now - last) / DAY)),
   };

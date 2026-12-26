@@ -141,3 +141,16 @@ test('El Universo no se puede inventar, pero nombres parecidos sí', () => {
   for (const name of ['El Universo', ' universo ', 'EL  UNIVERSO', 'El Univérso!', 'Universo.', 'The Universe']) assert.ok(m.reservedArcana(name), name);
   for (const name of ['El Universitario', 'Multiverso', 'El Universo de Ana', 'El Mundo', '']) assert.ok(!m.reservedArcana(name), name);
 });
+test('las estrellas se juntan, piden cada vez más y se reinician con cada rango', () => {
+  let d = meet(base, plan, 0);
+  assert.deepEqual([view(d, 0).stars, view(d, 0).ready], [2, false]);
+  d = meet(d, plan, 1);
+  assert.deepEqual([view(d, 1).stars, view(d, 1).ready, view(d, 1).rank], [3, true, 1]);
+  assert.equal(view(meet(d, charla, 2), 2).ready, true, 'si dices que todavía no, siguen llenas');
+  d = tell(d, 'x', 3);
+  assert.deepEqual([view(d, 3).stars, view(d, 3).ready, view(d, 3).rank], [0, false, 2]);
+  const need = Array.from({ length: 9 }, (_, i) => { const link = { ...ana, base: i + 1 }; let e = { ...base, links: [link] }, k = 0; while (!g.linkView(e, link, T0).ready) e = meet(e, charla, k++); return k; });
+  assert.deepEqual(need, [3, 3, 4, 5, 5, 6, 7, 8, 9]);
+  const full = { ...ana, base: 10 };
+  assert.deepEqual([g.linkView(meet({ ...base, links: [full] }, especial, 0), full, T0).stars, g.linkView(meet({ ...base, links: [full] }, especial, 0), full, T0).ready], [0, false]);
+});
