@@ -361,7 +361,7 @@ export function Beginning({ link, onClose }: { link: Link; onClose: () => void }
   const { data } = useStore();
   const [talking, setTalking] = useState(true);
   // Fijo mientras esté a la vista, como el del final.
-  const [oath] = useState(() => opening(data.arcana.find((a) => a.id === link.arcana)!, link.name));
+  const [oath] = useState(() => opening(data.arcana.find((a) => a.id === link.arcana)!));
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={talking ? undefined : onClose}>
       {talking ? <Oath dim verses={oath} onNext={() => setTalking(false)} /> : <LinkUp first gain={{ link, affinity: 0, before: 0, after: link.base }} onNext={onClose} />}
@@ -570,7 +570,7 @@ export function Celebration({ outcome, log, onUndo, onClose }: { outcome: Outcom
   // El arcano habla solo cuando su vínculo se completa.
   const arcana = entry.up && link && link.before < LINK_RANK && link.after === LINK_RANK ? data.arcana.find((a) => a.id === link.link.arcana) : undefined;
   // Fijo mientras esté a la vista: si cambiara en cada dibujo, el mensaje volvería a esperar.
-  const [oath] = useState(() => (arcana && link ? dialogue(arcana, link.link.name, link.link.reversed) : []));
+  const [oath] = useState(() => (arcana && link ? dialogue(arcana, link.link.reversed) : []));
   const { finale } = entry;
   // El rango 5 que abre el resto va antes del desbloqueo; los que suben gracias a él, después.
   const opener = unlocked ? rankUps.filter((r) => r.before < FIRST_CAP).map((r) => ({ ...r, after: Math.min(r.after, FIRST_CAP) })) : rankUps;

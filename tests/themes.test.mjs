@@ -122,49 +122,43 @@ test('borrar la estadística que faltaba abre los niveles extra y se celebra', (
   assert.equal(g.dropStat(d, d.stats[1].id, T0 + 1).outcome, null);
   assert.equal(g.dropStat(next, next.stats[0].id, T0 + 2).outcome, null);
 });
+const odd = /vuestr|vosotr|(?<!\p{L})os(?!\p{L})|«»|undefined|[{}*]/iu;
+/** Marcas cerradas, texto limpio y nada que huela a código. */
+const sound = (lines, a) => { for (const l of lines) assert.ok(l && l.split('\u0001').length % 2 && !odd.test(spoken([[l]])), `${a.name}: ${l}`); };
 test('cada arcano se presenta con lo suyo y no cuenta qué hay al final', () => {
   const seen = new Set(), spoiler = /máxim|completar|despert|universo|invert|revés|rango|(el|del) final/i;
   for (const a of DECK) {
-    const [[vow], [one, two], [end]] = opening(a, 'Ana $& {a} *');
-    assert.ok(vow && two.includes('Ana $& {a} *') && end.includes(a.name) && !/\{[namr]\}/.test(one + end), a.name);
-    for (const l of [one, two]) assert.ok(words(l).flat().some((p) => p.key) && l.split('\u0001').length % 2, l);
-    seen.add(one).add(two).add(end.replace(a.name, ''));
-    for (const l of dialogue(a, 'Ana $& {a} *')[1]) assert.ok(l !== one && l !== two);
+    const [[vow], [one, two], [end]] = opening(a);
+    sound([vow, one, two, end], a);
+    const said = spoken(opening(a));
+    assert.ok(said.includes(a.name), said);
+    assert.ok(end.endsWith('...') && words([one, two, end].join(' ')).flat().some((p) => p.key), a.name);
+    seen.add(one).add(two).add(end);
+    for (const l of dialogue(a)[1]) assert.ok(l !== one && l !== two);
   }
   assert.equal(seen.size, 66);
-  const own = { id: 'x', number: '', name: 'El Faro', meaning: 'Guía.' };
-  for (const a of [...DECK, own, { ...own, meaning: '' }]) {
-    const said = spoken(opening(a, 'Ana'));
-    assert.ok(!spoiler.test(said) && !/vuestr|vosotr|\bos\b|«»|undefined|[{}*]/i.test(said), said);
-  }
-  assert.ok(spoken(opening(own, 'Ana')).includes('«Guía»'));
-  assert.ok(spoken(opening({ ...DECK[0], name: 'El Faro' }, 'Ana')).includes('Mi nombre es El Faro'));
+  const own = { id: 'x', number: '', name: 'El Faro $& {a} *', meaning: 'Guía.' };
+  for (const a of [...DECK, own]) assert.ok(!spoiler.test(spoken(opening(a))), a.name);
+  assert.ok(spoken(opening(own)).includes('El arcano de El Faro $& {a} * abre los ojos'));
+  assert.ok(spoken(opening({ ...DECK[0], name: 'El Faro' })).includes('El arcano de El Faro'));
 });
 test('cada arcano de fábrica tiene su diálogo y los demás usan la plantilla', () => {
-  const seen = new Set(), say = (a, n) => spoken(dialogue(a, n));
-  for (const a of DECK) {
-    const [[vow], [one, two], [end]] = dialogue(a, 'Ana $& {a} *');
-    assert.ok(vow && two.includes('Ana $& {a} *') && end.includes(a.name) && !one.includes('{n}'), a.name);
-    // Cada línea propia destaca algo y ninguna marca se queda abierta.
-    for (const l of [one, two]) assert.ok(words(l).flat().some((p) => p.key) && l.split('\u0001').length % 2, l);
-    seen.add(one).add(two).add(end.replace(a.name, '')).add(farewell(a));
-  }
-  assert.equal(seen.size, 88);
+  const seen = new Set();
   // Con la carta invertida todo es distinto, también la fórmula.
-  for (const a of DECK) {
-    const [[vow], [one, two], [end]] = dialogue(a, 'Ana $& {a} *', true);
-    assert.ok(vow !== dialogue(a, 'Ana')[0][0] && two.includes('Ana $& {a} *') && end.includes(a.name) && !/\{[namrg]\}/.test(one + end), a.name);
-    for (const l of [one, two]) assert.ok(words(l).flat().some((p) => p.key) && l.split('\u0001').length % 2, l);
-    assert.ok(!/vuestr|vosotr|\bos\b/i.test(spoken([[one, two, end, farewell(a, true)]])), a.name);
-    seen.add(one).add(two).add(end.replace(a.name, '')).add(farewell(a, true));
+  for (const a of DECK) for (const reversed of [false, true]) {
+    const [[vow], [one, two], [end]] = dialogue(a, reversed);
+    sound([vow, one, two, end, farewell(a, reversed)], a);
+    assert.ok(end.endsWith('...') && words([one, two, end].join(' ')).flat().some((p) => p.key), a.name);
+    assert.equal(vow === dialogue(a)[0][0], !reversed);
+    seen.add(one).add(two).add(end).add(farewell(a, reversed));
   }
   assert.equal(seen.size, 176);
-  const own = { id: 'x', number: '', name: 'El Faro', meaning: 'Guía.' };
-  assert.ok(spoken(dialogue({ ...own, reversed: 'A oscuras.' }, 'Ana', true)).includes('«A oscuras»'));
-  assert.ok(!/«|undefined|[{}*]/.test(spoken(dialogue(own, 'Ana', true))));
-  assert.ok(say({ id: 'x', number: '', name: 'El Faro', meaning: 'Guía.' }, 'Ana').includes('«Guía»'));
-  assert.ok(say({ ...DECK[0], name: 'El Faro' }, 'Ana').includes('Mi nombre es El Faro'));
-  assert.ok(!/«»|undefined|[{}*]/.test(say({ id: 'x', number: '', name: 'El Faro', meaning: '' }, 'Ana')));
+  const own = { id: 'x', number: '', name: 'El Faro', meaning: 'Guía.', reversed: 'A oscuras.' };
+  for (const reversed of [false, true]) {
+    const said = spoken(dialogue(own, reversed));
+    assert.ok(said.includes('El Faro') && !odd.test(said) && !/Guía|oscuras/.test(said), said);
+    assert.equal(spoken(dialogue({ ...DECK[0], name: 'El Faro' }, reversed)), said);
+  }
   assert.deepEqual(words('un \u0001amor\u0001, ya').map((w) => w.map((p) => p.text).join('')), ['un', 'amor,', 'ya']);
   for (const v of Object.values(FINALE_VERSES)) assert.ok(!spoken(v).includes('*'));
 });

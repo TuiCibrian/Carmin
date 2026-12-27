@@ -1,84 +1,84 @@
 import { DECK, type Arcana } from './tarot.ts';
 
 /**
- * Lo que dice cada arcano cuando su Social Link llega al máximo. {n} es la persona o el grupo:
- * las frases evitan el género y el número, porque no sabemos cuál es. Entre asteriscos, las palabras clave.
- * Dos líneas para el mensaje, el cierre con lo que el arcano te entrega y la despedida que acompaña a la carta.
+ * Lo que dice cada arcano cuando su Social Link llega al máximo, escrito por el autor de la app. {a} es el arcano.
+ * Las frases evitan el género de quien las lee, porque no lo sabemos. Entre asteriscos, las palabras clave.
+ * Dos versos para el mensaje, el cierre con el arcano y la despedida que acompaña a la carta.
  */
 type Script = [string, string, string, string];
 const LINES: Record<string, Script> = {
-  rw0: ['Todo camino empieza con un *salto*. Diste el tuyo sin saber qué habría al otro lado.', 'Con {n} no necesitas mapa: perderse también es una forma de llegar.', 'El arcano {a} suelta su hatillo y te da el valor de dar el primer paso...', 'El próximo salto ya no lo das a solas.'],
-  rw1: ['Voluntad y talento. Con menos que eso se han hecho *milagros*.', 'Con {n} aprendiste el mejor truco de todos: no tener nada que esconder.', 'El arcano {a} abre la mano, y en ella está la maña de hacer posible lo imposible...', 'La magia era esta: confianza.'],
-  rw2: ['Hay cosas que solo se dicen en *silencio*.', 'Los secretos de {n} están ahora en tus manos. Guárdalos como se guarda una llave.', 'El arcano {a} aparta el velo y te susurra el don de oír lo que no se dice...', 'Ya no hacen falta palabras para entenderse.'],
-  rw3: ['Lo que se cuida, *crece*. Nunca hubo otro secreto.', 'Regaste con paciencia tu lazo con {n}, y hoy da sombra y da fruto.', 'El arcano {a} abre su jardín y te regala las manos que hacen florecer...', 'Lo que plantaste ya tiene raíces.'],
-  rw4: ['Un buen muro protege. Una buena *puerta* invita a entrar.', 'Con {n} levantaste las dos cosas. Aquí siempre habrá un techo para ti.', 'El arcano {a} se levanta del trono y te cede la firmeza de quien sostiene un hogar...', 'Esta casa ya no se cae.'],
-  rw5: ['Un *consejo* vale lo que vale quien sabe escucharlo.', 'Te llevas mucho de {n}. Y algo tuyo se queda para siempre en su historia.', 'El arcano {a} te bendice con la voz que otros querrán escuchar...', 'Lo aprendido se queda para siempre.'],
-  rw6: ['*Elegir* a alguien un día es fácil. Lo difícil es elegir todos los días.', 'Con {n} lo hiciste, una y otra vez, incluso cuando costaba.', 'El arcano {a} une dos manos y pone en ellas un corazón que sabe elegir...', 'Volverías a elegir lo mismo.'],
-  rw7: ['Avanzar no es correr. Es no soltar las *riendas* cuando el camino tiembla.', 'Con {n} a tu lado, ninguna cuesta fue solo tuya.', 'El arcano {a} frena a tu puerta y te tiende las riendas de tu propio camino...', 'Lo que venga, hombro con hombro.'],
-  rw8: ['La *fuerza* que cuenta no aprieta: sostiene.', 'La que hay entre tú y {n} ya no necesita demostrar nada.', 'El arcano {a} te mira sin miedo y te contagia la calma que doma a las fieras...', 'Sostener también es de valientes.'],
-  rw9: ['Quien busca a solas lleva una *lámpara* pequeña.', 'Con {n} ya son dos luces, y por fin se ve el camino entero.', 'El arcano {a} baja de la montaña y te entrega una lámpara para cualquier noche...', 'Estar a solas ya nunca será lo mismo.'],
-  rw10: ['La *rueda* gira. A veces arriba, a veces abajo.', 'Da igual dónde se detenga: tu lazo con {n} es el eje, y el eje no se mueve.', 'El arcano {a} se detiene un instante y te concede la suerte de tu lado en cada vuelta...', 'Gire lo que gire, esto se queda.'],
-  rw11: ['La balanza no pide que todo pese igual. Pide que nada se *oculte*.', 'Entre tú y {n} quedó la verdad, y la verdad se sostiene sola.', 'El arcano {a} baja la espada y te confía la mirada que no se deja engañar...', 'Cuentas claras y lazo firme.'],
-  rw12: ['A veces hay que mirar el mundo del *revés* para entenderlo.', 'Supiste esperar. Y desde ahí, por fin, viste a {n} de verdad.', 'El arcano {a} pone los pies en el suelo y te enseña la paciencia de quien ve más allá...', 'La espera valió la pena.'],
-  rw13: ['Nada *termina* sin dejar sitio a otra cosa.', 'Quien eras antes de conocer a {n} ya se despidió. Quien queda sabe querer mejor.', 'El arcano {a} cierra una puerta y te abre otra: la fuerza de volver a empezar...', 'Un final, y todo por delante.'],
-  rw14: ['Dos aguas distintas caben en la misma *copa*, si nadie tiene prisa.', 'Así se mezclaron tus días con los de {n}: gota a gota, hasta ser una sola cosa.', 'El arcano {a} vierte la última gota y te ofrece el equilibrio que nada derrama...', 'Ni una gota se perdió.'],
-  rw15: ['Hay lazos que atan y *lazos que se eligen* con los ojos abiertos.', 'Conoces las sombras de {n} y no apartaste la mirada. Las tuyas ya no dan miedo.', 'El arcano {a} abre el candado y te devuelve la libertad de querer sin cadenas...', 'Nadie te ata: te quedas porque quieres.'],
-  rw16: ['Hubo muros que tuvieron que *caer*.', 'Entre los escombros estaba {n}. Lo que se construyó después ya no se derrumba.', 'El arcano {a} deja caer la última piedra y libera en ti el rayo que derriba cualquier miedo...', 'Lo que quedó en pie es de verdad.'],
-  rw17: ['Hasta en la noche más larga hay una *luz* que no se mueve.', 'Si alguna vez pierdes el rumbo, piensa en {n} y levanta la vista.', 'El arcano {a} se inclina sobre el agua y enciende en ti una esperanza que no se pone...', 'Esa luz ya lleva tu nombre.'],
-  rw18: ['La *luna* enseña una sola cara. La otra solo la ve quien se queda.', 'Te quedaste. Y detrás de todos los miedos, con {n}, había confianza.', 'El arcano {a} sale de entre las nubes y te abre los ojos que ven en la oscuridad...', 'Detrás de la niebla había un camino.'],
-  rw19: ['Hay presencias que hacen que sea *de día*.', 'Con {n} cerca, hasta el invierno calienta. No dejes de abrir la ventana.', 'El arcano {a} sube por el horizonte y derrama sobre ti la alegría que amanece contigo...', 'Aquí siempre es buena hora.'],
-  rw20: ['Suena una *llamada*, y esta vez sabes responder.', 'Lo vivido con {n} te ha puesto en pie. Ya no hay nada que perdonarse.', 'El arcano {a} suena por última vez y hace tuya la voz que despierta a quien duerme...', 'Lo pasado, pasado. Lo bueno, contigo.'],
-  rw21: ['El *viaje* da la vuelta entera y regresa al principio, pero ya nada es igual.', 'En el mapa de todo lo que eres, {n} tiene su propio lugar.', 'El arcano {a} cierra el círculo y deja el mundo entero en la palma de tu mano...', 'Un viaje completo. Y quedan más.'],
+  rw0: ['Entendiste la plenitud del *vacío*, el movimiento estático', 'Seguiste tu *corazón*, ya que no hay mapa que te lleve dentro de ti', '{a}, como siempre, seguirá con su andar sin sentido...', 'Junto con el mundo, ahora tú también te mueves.'],
+  rw1: ['Los *milagros* se hacen con las manos, el poder nace en la mente', 'Tu futuro *radiante* se alza en el horizonte', 'El arcano de {a} te otorga su poder...', 'La magia era la voluntad.'],
+  rw2: ['Escucha la melodía *irrepetible* del ahora', 'Dentro de ti, donde no puedes ver colores ni oír sonidos, está la *verdad*', '{a} aparta el velo...', 'La verdad se conoce en silencio.'],
+  rw3: ['Crecieron *raíces* bajo un fértil suelo', 'Nos quisimos en lo *bello* y lo *salvaje*, nos recorrimos por dentro', 'Junto a {a}, desde hoy somos árbol...', 'De una sola semilla puede crecer el bosque.'],
+  rw4: ['{a} es como una muralla', '*Protege* y *manda*', 'Su poder ahora es tuyo: resiste el *asedio*...', 'Todo en orden.'],
+  rw5: ['Nadie sobrevive *solo*', 'Es un acto *heroico* buscar un maestro', 'El arcano de {a} acepta tu graduación...', 'Sigue escuchando.'],
+  rw6: ['Amor, amante y amado. Para {a} no existe nada más', 'Y no debe existir *nada más*', '¿Quién es más *feliz*, el que ama o el que es amado?...', 'Tienes más de un corazón.'],
+  rw7: ['Has domado el viaje, ahora es tuyo tu *destino*', 'Regocíjate, todos los vítores son para ti', 'Finalmente, {a} ha llegado al final de su camino...', 'Solo hacia adelante.'],
+  rw8: ['Vencerse a uno mismo es *imposible*', 'Y tú has logrado lo imposible', 'El arcano de {a} amansó tus fieras...', 'Esas fieras también eres tú.'],
+  rw9: ['Incluso la *luz* más pequeña resalta en la oscuridad', 'Esa luz te ha llevado hasta el final', 'Ahora puedes estar a solas con {a}...', 'Otra forma de compañía.'],
+  rw10: ['Has conseguido *adaptarte*', 'Sin importar las *vueltas*, siempre vas con ella', 'Has domado a {a}...', 'Tu fortuna es tuya.'],
+  rw11: ['Encontraste el punto medio', 'Ahora entiendes el *bien* y el *mal*', 'Ya puedes juzgar, pues comprendes {a}...', 'El punto medio.'],
+  rw12: ['Puede que sean los demás quienes estén al *revés*', 'Es virtud traicionar a todos en busca de lo *verdadero*', 'El arcano de {a} te sigue observando...', 'Puede que sea al revés.'],
+  rw13: ['Lo has entendido', 'Aquí, en el *fin*, está tu *lugar*', '{a} ahora camina contigo...', 'Punto final.'],
+  rw14: ['Lo *completo* y lo *roto* son lo mismo', 'Ahora tú eres tú, íntegramente', 'Usaste a {a} para balancear tu mundo en un hilo...', 'Con paciencia lo lograste.'],
+  rw15: ['Has abandonado lo *inútil*', 'Tu *realidad* eres tú', '{a} sonríe, has caído en su trampa...', 'Te encerraste con llave.'],
+  rw16: ['Donde estuvo {a} ahora hay un cielo azul', 'Aunque no es lo mismo que antes, puede que sea *mejor*', 'Disfruta del nuevo viento, ahora todo es más *ligero*...', 'Detrás hay un cielo azul.'],
+  rw17: ['Este es tu *verdadero* yo', 'Al seguir la luz de {a}, te encontraste', 'Tienes ahora la fuerza de vivir un nuevo *amanecer*...', 'Tú, sin máscaras.'],
+  rw18: ['Al final de la noche entiendes la *experiencia*', '{a} llena ha sido tu guía', 'Ahora tú y tus sueños viven en armonía...', 'Lo que se encuentra al final de la noche.'],
+  rw19: ['El final del viaje, siente la *victoria*', 'Toda tu *vida* te ha llevado a este momento', 'Regocíjate bajo la luz de {a}...', 'Es el momento.'],
+  rw20: ['Falta solo *un* paso', 'El final del camino está *tan* cerca', 'Has superado {a}...', 'Ahora lo entiendes.'],
+  rw21: ['{a} es su propio sentido', 'Ahora que lo entiendes, eres *uno* con él', 'Desde hoy vives en *plenitud*...', 'Todos somos uno.'],
 };
-/** Lo mismo, cuando el vínculo se completa con la carta invertida: no es un mal final, es haber llegado por el camino difícil. */
+/** Lo mismo, cuando el vínculo se completa con la carta invertida. */
 const REVERSED: Record<string, Script> = {
-  rw0: ['Nadie te dijo que también se puede saltar con *miedo*. Saltaste igual.', 'Con {n} te equivocaste de camino más de una vez. Así salió uno que no existía.', 'El arcano {a} tropieza, se ríe y te deja el valor de quien duda y aun así da el paso...', 'Con dudas, pero hasta aquí.'],
-  rw1: ['Hay talentos que se esconden por si *fallan*.', 'Con {n} no te salieron todos los trucos. Un día dejaste de necesitarlos.', 'El arcano {a} guarda sus trucos y te enseña la maña de empezar con las manos vacías...', 'Sin trucos también funciona.'],
-  rw2: ['Lo que se calla demasiado tiempo acaba *pesando*.', 'Con {n} el silencio fue un muro, hasta que dejó de serlo.', 'El arcano {a} rompe su silencio y te dice al oído la palabra justa después del silencio...', 'Lo que costaba decir ya está dicho.'],
-  rw3: ['También se *ahoga* lo que se riega demasiado.', 'Con {n} aprendiste a cuidar sin apretar, y a dejarte cuidar.', 'El arcano {a} deja crecer la hierba y te confía las manos que saben cuándo soltar...', 'Creció a su manera, y así está bien.'],
-  rw4: ['Quien lo sostiene todo no *descansa* nunca.', 'Con {n} soltaste las llaves, y la casa siguió en pie.', 'El arcano {a} se quita la corona y te lega la firmeza de quien sabe ceder...', 'Esta casa no necesita cerrojo.'],
-  rw5: ['No todas las lecciones estaban *escritas*.', 'Nadie te explicó cómo hacerlo. Con {n} hubo que inventar las reglas.', 'El arcano {a} cierra el libro y despierta en ti la voz de quien piensa por su cuenta...', 'Reglas propias, y funcionan.'],
-  rw6: ['A veces los corazones eligen *distinto*.', 'Con {n} hubo desencuentros de sobra. Y después de cada uno, una vuelta.', 'El arcano {a} desanda el camino y te trae un corazón que sabe volver...', 'Volver también es elegir.'],
-  rw7: ['Las riendas se te fueron de las *manos*.', 'Con {n} perdiste el rumbo más de una vez. Y mira hasta dónde has llegado.', 'El arcano {a} pierde una rueda y encuentra en ti la voluntad de seguir sin mapa...', 'Nadie dijo que hubiera que ir en línea recta.'],
-  rw8: ['Hubo días sin *fuerza*. Los hay en todas las vidas.', 'Con {n} pudiste decirlo en voz alta, y eso sostuvo más que cualquier coraza.', 'El arcano {a} baja la guardia y te da el coraje de pedir ayuda...', 'Temblar también es de valientes.'],
-  rw9: ['La soledad protege, hasta que *encierra*.', 'Al otro lado de la puerta estaba {n}. Tardaste, pero abriste.', 'El arcano {a} apaga el farol y te muestra la puerta que se abre desde dentro...', 'La lámpara ahora alumbra una mesa.'],
-  rw10: ['La rueda no siempre estuvo de tu *parte*.', 'Con {n} vinieron vueltas malas, y este lazo no se bajó de ninguna.', 'El arcano {a} gira al revés y te descubre la calma en mitad de la mala racha...', 'La suerte iba y venía. Esto, no.'],
-  rw11: ['No todo fue *justo*. Fingir lo contrario habría sido peor.', 'Con {n} hubo cuentas que nunca cuadraron. Un día dejaste de contarlas.', 'El arcano {a} inclina la balanza y te reconoce la grandeza de perdonar una deuda...', 'Nadie debe nada a nadie.'],
-  rw12: ['Esperar demasiado también *duele*.', 'Con {n} dejaste de buscar el momento perfecto y pusiste los pies en el suelo.', 'El arcano {a} corta la cuerda y te entrega el impulso que rompe una larga espera...', 'Del revés, todo estaba en su sitio.'],
-  rw13: ['Te *aferraste* a lo que había. Es humano.', 'El cambio llegó igual, y al otro lado seguía {n}.', 'El arcano {a} se sienta a esperar y te concede la paz de dejar ir a tu ritmo...', 'Cambió todo menos esto.'],
-  rw14: ['Hubo días de *todo* y días de nada.', 'Con {n} nunca hubo término medio, y encontraste sitio para los dos extremos.', 'El arcano {a} derrama las dos copas y templa en ti el pulso de quien camina entre tormentas...', 'Ni calma ni tempestad: las dos.'],
-  rw15: ['Las *cadenas* estaban sueltas desde hacía tiempo.', 'Lo viste con {n}. Y lo primero que hiciste en libertad fue quedarte.', 'El arcano {a} aparta la mirada y deja caer la llave de tus propias cadenas...', 'Sin cadenas, y aquí sigues.'],
-  rw16: ['La torre tembló muchas veces. No llegó a *caer*.', 'Con {n} hubo grietas. Las cerraste una por una, y hoy son lo más firme que hay.', 'El arcano {a} aguanta en pie y te agradece las manos que reparan a tiempo...', 'Las grietas también sostienen.'],
-  rw17: ['Hubo noches sin una sola *estrella*.', 'Con {n} aprendiste a caminar a oscuras. La luz vino después.', 'El arcano {a} brilla bajo el agua y te guarda una esperanza que no necesita cielo...', 'Brillaba, aunque no se viera.'],
-  rw18: ['La *niebla* no se va de golpe. Se va cuando dejas de temerla.', 'Lo que imaginabas de {n} se deshizo, y lo que había detrás era mejor.', 'El arcano {a} se retira con la marea y te deja la claridad que llega tras las dudas...', 'Ya se ve la orilla.'],
-  rw19: ['También hay sol detrás de las *nubes*.', 'Con {n} la alegría no hizo ruido. Estuvo ahí, a su manera, todos los días.', 'El arcano {a} asoma entre las nubes y te presta una luz que aguanta en los días grises...', 'No todo lo que brilla deslumbra.'],
-  rw20: ['Durante mucho tiempo fuiste tu peor *juez*.', 'Con {n} no hubo sentencia. Y poco a poco dejaste de dictarla tú.', 'El arcano {a} guarda la trompeta y te devuelve el perdón que te debías...', 'Caso cerrado. Puedes descansar.'],
-  rw21: ['Quedó algo *abierto*, y no pasa nada.', 'Hay historias que no se cierran porque siguen. La tuya con {n} es una de ellas.', 'El arcano {a} deja el círculo abierto y te regala la libertad de no tener que terminar...', 'Falta un trozo, y así está completo.'],
+  rw0: ['Las *dudas* del corazón son las cadenas de tu *destino*,', 'vencer al *miedo* es librarte de ellas', '{a}, aun con dudas, sigue con su andar peregrino...', 'Temer es vivir.'],
+  rw1: ['A *contracorriente* nace el poder puro', 'Como el *acero*, la voluntad que ha flaqueado es la más fuerte', '{a} ya no necesita trucos...', 'La magia no son los trucos.'],
+  rw2: ['El silencio a veces *mata*, no hay mayor poder que el vacío', 'Dentro de ti has visto a los *monstruos*, ellos son también parte de ti', '{a} ha roto su silencio...', 'La verdad ensangrentada.'],
+  rw3: ['Es la *semilla* surgida de las verdes hojas nuevas', 'que en otoño son heridas y en verano son *veredas*', 'De forma rebuscada, la naturaleza de {a} sigue su curso...', 'Una sola chispa puede incendiar el bosque.'],
+  rw4: ['Las *grietas* de un muro son los galardones de sus victorias', 'Un poder desaforado *corrompe* a los débiles', 'Pero {a} lo absorbe para sí...', 'Resiste el sismo.'],
+  rw5: ['No hay maestro que te enseñe todo', 'La *rebeldía* duerme en el corazón humano', 'El arcano de {a} se enorgullece de tu *libertad*...', 'Así funciona.'],
+  rw6: ['Nada es tan cruel como la *primavera*,', 'que se lleva la *esperanza* que trajo', 'Así deja a {a}...', 'Pero volverá la primavera.'],
+  rw7: ['Al final somos solo nosotros contra *todo*', 'Cae de ese peñasco, a ver si le importa', 'El arcano de {a} llegó a su última parada...', '¿Será este el camino?'],
+  rw8: ['Cuando {a} flaquea, todo cae', 'Sigue tu camino, aunque solo te queden fuerzas de *flaqueza*', 'Llegará un día en el que *vuelva* a ti...', 'Temblar es un tesoro.'],
+  rw9: ['Cuídate de la soledad: puede ser una *celda*', 'No todo está dentro de ti, el mundo está *afuera*', '{a} olvidó la llave de su corazón...', 'Se apaga la lámpara.'],
+  rw10: ['No todos los giros son *buenos*', 'No puedes *resistirte* al cambio', 'Debes entender cómo vivir con {a}...', 'Aún faltan giros.'],
+  rw11: ['Cuando se *rompe* la justicia, nace el caos', 'Cuando nace el caos, llegan los *tiranos*', 'En ocasiones, {a} se retuerce...', 'Nadie debe nada a nadie.'],
+  rw12: ['Es *difícil* ser uno mismo', '*Doloroso* es que te obliguen a ser como los otros', 'El arcano de {a} ha roto su cuerda...', '¿Así acabó?'],
+  rw13: ['Creció algo dentro de ti, ¿por qué no lo *sueltas*?', 'No sirve la *resistencia*, parece que no lo entiendes', 'De todos modos, llegará {a}...', 'La muerte es la misma para todos.'],
+  rw14: ['Blanco y negro, frío y caliente', 'Los *extremos* deciden el *centro*', '{a} funciona de otras maneras...', 'Ni calma ni tempestad: las dos.'],
+  rw15: ['Notaste la *trampa*, rompiste las cadenas', '{a} frunce el ceño', 'Superar la *tentación* te liberó...', 'No más trampas.'],
+  rw16: ['Los *derrumbes* pueden ser internos', 'Puede que vean {a}, pero ¿sigue ahí?', 'Aunque siga en pie, ya no será la misma con esas *grietas*...', 'Hueco por dentro.'],
+  rw17: ['Hoy el cielo es *oscuro*', '{a} ya no está, no hay luz que te guíe', 'El mañana será *sombrío*...', 'Aun sin luz, debes caminar en la oscuridad.'],
+  rw18: ['Crece en tu *pecho*', '*Misterio* y *terror*: la noche los intensifica', '{a}, tan siniestra, te observa desde el cielo...', 'Te falta el aire.'],
+  rw19: ['Tal vez esté *detrás* de estas nubes', 'Hoy el cielo oculta {a}', 'Puede que la *victoria* no sea hoy...', 'Detrás de las nubes estará.'],
+  rw20: ['Tanta *dureza*, tanto *temor*', 'Carece de sentido retractarse', 'Esta vez {a} no ha terminado bien...', 'Tan cerca.'],
+  rw21: ['Ahora que estás aquí, ¿qué *esperas*?', 'Lo lograste, ¿no te *satisface*?', 'Estás tan cerca de ser uno con {a}...', 'A un palmo de la gloria.'],
 };
-/** Lo primero que dice cada arcano, al empezar un Social Link. Mira hacia delante, sin contar qué hay al final del camino. */
+/** Lo primero que dice cada arcano, al empezar un Social Link. No cuenta qué hay al final del camino. */
 const OPENING: Record<string, [string, string, string]> = {
-  rw0: ['Delante hay un *precipicio*, o quizá un puente. Todavía no se sabe.', 'Con {n} acabas de poner un pie en el aire.', 'El arcano {a} echa a andar contigo...'],
-  rw1: ['Sobre la mesa hay de *todo*: una copa, una espada, una moneda, un bastón.', 'Solo falta la chispa. Quizá esté en {n}.', 'El arcano {a} levanta la *varita*...'],
-  rw2: ['Entre dos columnas cuelga un *velo*.', 'Detrás queda mucho de {n} por conocer. No tires de él: espera.', 'El arcano {a} te invita a sentarte en *silencio*...'],
-  rw3: ['Una *semilla* no hace ruido al caer.', 'Hoy cayó una entre tú y {n}. Dale agua, luz y tiempo.', 'El arcano {a} echa contigo la primera *raíz*...'],
-  rw4: ['Todo hogar empieza por una sola *piedra*.', 'Esta lleva el nombre de {n}. Colócala con cuidado.', 'El arcano {a} pone los *cimientos*...'],
-  rw5: ['Hay una puerta que solo se abre *preguntando*.', 'Llamas, y al otro lado está la voz de {n}. Escucha bien.', 'El arcano {a} te abre su *templo*...'],
-  rw6: ['Dos caminos se *cruzan*, y nada obliga a detenerse.', 'Te detuviste. En el cruce estaba el nombre de {n}.', 'El arcano {a} sonríe desde lo alto...'],
-  rw7: ['Las ruedas todavía no se *mueven*, pero el camino ya espera.', 'Sube. Hay sitio para ti y para {n}.', 'El arcano {a} te guarda un sitio a su *lado*...'],
-  rw8: ['Hay *fieras* que solo quieren que alguien se acerque sin miedo.', 'Tiende la mano a {n}. Despacio.', 'El arcano {a} camina a tu lado, sin prisa...'],
-  rw9: ['A lo lejos, una *lámpara* sube sola por la montaña.', 'Hoy se ha parado un momento. Camina un rato con {n}.', 'El arcano {a} levanta un poco más el *farol*...'],
-  rw10: ['La *rueda* echa a andar, y nadie sabe dónde parará.', 'Esta vuelta te ha puesto delante de {n}. Algo querrá decir.', 'El arcano {a} empieza a *girar*...'],
-  rw11: ['La balanza está *vacía*. Así empieza todo lo justo.', 'Lo que pongas en ella con {n}, que sea de verdad.', 'El arcano {a} te observa con los ojos abiertos...'],
-  rw12: ['Para ver algo nuevo hay que saber quedarse *quieto*.', 'No tengas prisa con {n}. Aún no sabes qué estás mirando.', 'El arcano {a} te enseña a *esperar*...'],
-  rw13: ['Algo se *acaba* hoy, aunque no lo notes.', 'Se acaba el tiempo de antes de {n}. Empieza el de después.', 'El arcano {a} pasa la *página*...'],
-  rw14: ['Dos *copas*, y un hilo de agua que aún no las une.', 'Una es tuya y la otra es de {n}. Empieza a verter, sin prisa.', 'El arcano {a} te acerca la primera *copa*...'],
-  rw15: ['Quien se acerca a la luz también enseña su *sombra*.', 'Verás más de una al acercarte a {n}. La tuya también.', 'El arcano {a} te tiende la mano y no dice por qué...'],
-  rw16: ['Un *rayo* no avisa.', 'Así ha sido con {n}: de golpe, y moviéndolo todo.', 'El arcano {a} *tiembla* bajo tus pies...'],
-  rw17: ['En el cielo hay una *estrella* que ayer no estaba.', 'Esta noche le has puesto nombre: {n}.', 'El arcano {a} empieza a brillar, muy bajito...'],
-  rw18: ['El camino sale del agua y se pierde en la *noche*.', 'Con {n} todavía no todo es lo que parece. Sigue andando.', 'El arcano {a} asoma entre las nubes...'],
-  rw19: ['Alguien ha abierto una *ventana*.', 'Entra luz, y viene del lado de {n}.', 'El arcano {a} calienta la *mañana*...'],
-  rw20: ['Muy lejos suena una *trompeta*. Aún no sabes si es para ti.', 'Acércate a {n} y escucha mejor.', 'El arcano {a} te llama por tu *nombre*...'],
-  rw21: ['Todo *viaje* largo empieza sin parecerlo.', 'Este empieza con {n}. No preguntes todavía hasta dónde.', 'El arcano {a} despliega el primer *mapa*...'],
+  rw0: ['El *todo* no es más que la *nada*: como el fuelle, su poder reside donde no *es*', 'Su danza comienza sin rumbo, y no llegará a ninguna parte', 'Tu camino con {a} comienza...'],
+  rw1: ['La historia la escriben los *grandes*', 'La *voluntad* se materializa en destino', 'El arcano de {a} está decidido...'],
+  rw2: ['¿La *verdad* existe?', 'Como un reflejo, es *diferente* para todos', '{a} mira en su interior y escucha su silencio...'],
+  rw3: ['Escucha el grito de la *naturaleza*, siente su poesía', 'De una semilla puede crecer un *bosque*', 'La semilla de {a} echa la primera *raíz*...'],
+  rw4: ['No hay mayor sentido que *proteger*', 'La fortaleza es de aquellos que crean la *ley*', '{a} llega a poner orden...'],
+  rw5: ['Escucha al tiempo: sus palabras son *sabiduría*', 'No bastan los *eones* para acallar la verdad', 'El arcano de {a} te acepta como aprendiz...'],
+  rw6: ['No hay mayor alegría que *unirse* a otros', 'El mundo gira a la velocidad del *amor*', 'Solo {a} entienden esto...'],
+  rw7: ['Solo puedes ir hacia *adelante*', 'La *victoria* espera tu llegada', '{a} te acompañará...'],
+  rw8: ['Dentro de todo habitan las *bestias*', 'Solo {a} te permite vencerlas', 'Este viaje es para *controlarlas*...'],
+  rw9: ['Debes acompañarte de la *soledad*', 'Ahora debes mirar menos por la ventana y más al *espejo*', 'La luz de {a} te guiará...'],
+  rw10: ['Nunca deja de *girar*', '{a} seguirá por siempre', 'Ahora puedes girar con ella...'],
+  rw11: ['En el *centro* está la virtud', 'Solo entienden todo los *ojos* que miran el panorama completo', '{a} te llevará al equilibrio...'],
+  rw12: ['Aunque *todos* lo crean, no tiene por qué ser cierto', 'El camino *menos* transitado puede ser el correcto', 'La virtud de {a} es el coraje de ser quien eres...'],
+  rw13: ['El sentido del camino es el *fin*', '*Huye*, no podrás', '{a} es la misma para todos...'],
+  rw14: ['¿Podrás balancear el mundo en un *hilo*?', 'En *calma*, podrás', 'Necesitarás a {a}...'],
+  rw15: ['Busca el *placer*', 'La vida es *una*', 'Sigue la senda de {a}...'],
+  rw16: ['Ha caído {a}', 'Ha llegado la *crisis*', 'Vienen tiempos *duros*...'],
+  rw17: ['Hay una nueva *luz* en el cielo,', 'es el camino para un *espléndido* mañana', 'Siguiendo a {a} encontrarás lo que buscas...'],
+  rw18: ['En la noche se experimenta lo *profundo*', 'Miedos, *sueños* e ilusiones', 'La luz de {a} te permite seguir...'],
+  rw19: ['Sale {a} y surge un nuevo día', 'Disfruta de la *alegría* de su brillo', 'Este nuevo día, *vívelo* como un niño...'],
+  rw20: ['Estamos en la *barrera*', 'Cerca, muy cerca está el *cambio*, aunque tal vez no', 'Será {a} quien dé la respuesta...'],
+  rw21: ['Este es el sentido', 'Todo en unidad, todo en movimiento', 'Así funciona {a}...'],
 };
 /** Un mensaje: estrofas de líneas, con cada palabra clave entre dos MARK. */
 export type Verses = string[][];
@@ -107,41 +107,24 @@ const genuine = (arcana: Arcana) => DECK.some((a) => a.id === arcana.id && same(
 /** Lo que dice un arcano. Los inventados, o los de fábrica que has convertido en otro, usan una plantilla. */
 function script(arcana: Arcana, reversed?: boolean): Script {
   if (genuine(arcana)) return (reversed ? REVERSED : LINES)[arcana.id];
-  if (reversed) return [
-    'Mi nombre es {a}, y me tienes del *revés*. Así también existo.',
-    arcana.reversed?.trim() ? 'Boca abajo significo otra cosa: «{r}». Con {n}, hoy es *verdad*.' : 'Nadie había mirado nunca mi otra cara. La encontraste tú, con {n}.',
-    'El arcano {a} se da la vuelta y te entrega un poder que nadie había escrito...',
-    'Del revés, y aun así completo.',
-  ];
-  return [
-    'Mi nombre es {a}. No vengo de ninguna baraja *antigua*: existo porque hacía falta una carta para {n}.',
-    arcana.meaning.trim() ? 'Me diste un significado: «{m}». Hoy, por fin, es *verdad*.' : 'Nadie escribió nunca qué significo. Lo has hecho tú, día a día.',
-    'El arcano {a}, que salió de ti, te entrega un poder que no existía hasta hoy...',
-    'Este lazo ya no se rompe.',
-  ];
+  return reversed
+    ? ['Toda luz tiene su *sombra*', 'Mírala de frente, también eres *tú*', '{a} te observa desde el otro lado del espejo...', '¿Quién mira a quién?']
+    : ['Lo que se nombra *existe*', 'La *verdad* no necesita palabras', '{a} ahora vive dentro de ti...', 'Siempre estuvo ahí.'];
 }
 /** La frase que acompaña a la carta cuando su vínculo se completa. */
 export const farewell = (arcana: Arcana, reversed?: boolean) => script(arcana, reversed)[3];
 
-const tidy = (text = '') => text.trim().replace(/[.\s]+$/, '');
-/** Pone los nombres. De una pasada y con función: ni un nombre con «$&» ni uno con llaves o asteriscos deben interpretarse. */
-function filled(verses: Verses, arcana: Arcana, name: string): Verses {
-  const fill: Record<string, string> = { '{n}': MARK + name + MARK, '{a}': MARK + arcana.name + MARK, '{m}': tidy(arcana.meaning), '{r}': tidy(arcana.reversed) };
-  return verses.map((v) => v.map((l) => marked(l).replace(/\{[namr]\}/g, (k) => fill[k])));
-}
+/** Pone el nombre del arcano. Con función: ni un nombre con «$&» ni uno con llaves o asteriscos deben interpretarse. */
+const filled = (verses: Verses, arcana: Arcana): Verses => verses.map((v) => v.map((l) => marked(l).replaceAll('{a}', () => MARK + arcana.name + MARK)));
 /** Lo que dice un arcano al empezar un Social Link. */
-export function opening(arcana: Arcana, name: string): Verses {
-  const [one, two, close] = genuine(arcana) ? OPENING[arcana.id] : [
-    'Mi nombre es {a}. No salgo en ningún libro: acabo de *nacer*.',
-    arcana.meaning.trim() ? 'Me diste un sentido, «{m}», y un nombre que cuidar: {n}.' : 'Todavía no significo nada. Eso lo irás escribiendo tú, con {n}.',
-    'El arcano {a} empieza hoy, contigo...',
-  ];
-  return filled([[VOW], [one, two], [close]], arcana, name);
+export function opening(arcana: Arcana): Verses {
+  const [one, two, close] = genuine(arcana) ? OPENING[arcana.id] : ['Todo nace de la *nada*', 'Escucha su *eco*, aún no tiene palabras', 'El arcano de {a} abre los ojos...'];
+  return filled([[VOW], [one, two], [close]], arcana);
 }
 /** Lo que dice cuando ese Social Link se completa. */
-export function dialogue(arcana: Arcana, name: string, reversed?: boolean): Verses {
+export function dialogue(arcana: Arcana, reversed?: boolean): Verses {
   const [one, two, close] = script(arcana, reversed);
-  return filled([[reversed ? REVERSED_VOW : VOW], [one, two], [close]], arcana, name);
+  return filled([[reversed ? REVERSED_VOW : VOW], [one, two], [close]], arcana);
 }
 
 /** La carta que te queda a ti cuando todo está al máximo. */
