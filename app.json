@@ -2,7 +2,7 @@
   "expo": {
     "name": "Carmin",
     "slug": "carmin",
-    "version": "1.16.1",
+    "version": "1.16.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.geodev.carmin",
-      "versionCode": 21
+      "versionCode": 22
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -79,7 +79,8 @@
           }
         ]
       ],
-      "./plugins/with-short-object-paths"
+      "./plugins/with-short-object-paths",
+      "./plugins/with-plain-start"
     ],
     "scheme": "carmin",
     "experiments": {

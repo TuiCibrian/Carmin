@@ -3,6 +3,7 @@ import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'rea
 import { allSuits, cardId, cardMeaning, cardName, CARDS, removeSuit, setCardPhoto, suitClash, suitUsers, SYMBOLS, type Suit } from '../lib/minor';
 import { COLORS, newId } from '../lib/model';
 import { useStore } from '../lib/store';
+import { sideMeaning } from '../lib/turns';
 import { CardModal } from './card-picker';
 import { FormModal } from './form-modal';
 import { MinorCard, SuitSymbol } from './minor-card';
@@ -107,8 +108,9 @@ export function MinorDeck() {
       {open && (
         <CardModal title={cardName(data, open)} onClose={() => setOpen(null)}>
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 10, paddingVertical: 4 }}>
-            <MinorCard card={open} width={Math.min(190, height * 0.26)} />
-            <Txt style={{ textAlign: 'center' }}>{cardMeaning(data, open)}</Txt>
+            <MinorCard card={open} width={Math.min(190, height * 0.22)} />
+            <Txt style={{ textAlign: 'center' }}><Txt style={{ fontWeight: '700' }}>Derecha:</Txt> {cardMeaning(data, open)}</Txt>
+            <Txt style={{ textAlign: 'center' }}><Txt style={{ fontWeight: '700', color: C.gold }}>Invertida:</Txt> {sideMeaning(data, { card: open }, true)}</Txt>
             {owner && <Txt kind="dim" style={{ textAlign: 'center' }}>Es la carta de {owner.name}.</Txt>}
             <PhotoButton center photo={data.cardPhotos[open]} aspect={[7, 12]} clearLabel="Usar la original" onChange={(photo) => update((d) => setCardPhoto(d, open, photo))} />
           </ScrollView>
