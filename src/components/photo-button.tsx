@@ -5,7 +5,7 @@ import { useTheme } from './theme';
 import { Button, Txt } from './ui';
 
 /** Elige una foto propia de la galería, o quita la que hay. */
-export function PhotoButton({ photo, aspect, clearLabel = 'Quitar foto', onChange }: { photo?: string; aspect: [number, number]; clearLabel?: string; onChange: (photo?: string) => void }) {
+export function PhotoButton({ photo, aspect, clearLabel = 'Quitar foto', center, onChange }: { photo?: string; aspect: [number, number]; clearLabel?: string; center?: boolean; onChange: (photo?: string) => void }) {
   const { ui } = useTheme();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const pick = async () => {
@@ -21,7 +21,7 @@ export function PhotoButton({ photo, aspect, clearLabel = 'Quitar foto', onChang
   };
   return (
     <>
-      <View style={ui.row}>
+      <View style={[ui.row, center && { justifyContent: 'center' }]}>
         <Button quiet label={photo ? 'Cambiar foto' : 'Elegir foto'} disabled={state === 'busy'} onPress={pick} />
         {photo && <Button quiet label={clearLabel} onPress={() => onChange(undefined)} />}
       </View>

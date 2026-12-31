@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { allSuits, cardId, cardMeaning, cardName, CARDS, removeSuit, setCardPhoto, suitClash, suitUsers, SYMBOLS, type Suit } from '../lib/minor';
 import { COLORS, newId } from '../lib/model';
 import { useStore } from '../lib/store';
+import { CardModal } from './card-picker';
 import { FormModal } from './form-modal';
 import { MinorCard, SuitSymbol } from './minor-card';
 import { PhotoButton } from './photo-button';
 import { ColorPicker } from './stat-form';
 import { useTheme } from './theme';
 import { Spot } from './tour';
-import { Button, ConfirmButton, Slab, Txt } from './ui';
+import { Button, ConfirmButton, Txt } from './ui';
 
 /** Mayores o Menores. */
 export function DeckTabs({ minor, onChange }: { minor: boolean; onChange: (minor: boolean) => void }) {
@@ -79,25 +80,10 @@ export function MinorDeck() {
   const [chosen, setSuit] = useState('bastos');
   const [form, setForm] = useState<'new' | 'edit' | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const { height } = useWindowDimensions();
   const suit = allSuits(data).find((s) => s.id === chosen) ?? allSuits(data)[0];
   const own = data.suits.some((s) => s.id === suit.id);
-  if (open) {
-    const owner = data.minors.find((m) => m.card === open);
-    return (
-      <Slab style={ui.card}>
-        <View style={{ alignItems: 'center', gap: 8 }}>
-          <MinorCard card={open} width={190} />
-          <Txt kind="name">{cardName(data, open)}</Txt>
-          <Txt style={{ textAlign: 'center' }}>{cardMeaning(data, open)}</Txt>
-        </View>
-        {owner && <Txt kind="dim">Es la carta de {owner.name}.</Txt>}
-        <View style={{ alignItems: 'center', gap: 12 }}>
-          <PhotoButton photo={data.cardPhotos[open]} aspect={[7, 12]} clearLabel="Usar la original" onChange={(photo) => update((d) => setCardPhoto(d, open, photo))} />
-          <Button label="Listo" onPress={() => setOpen(null)} />
-        </View>
-      </Slab>
-    );
-  }
+  const owner = data.minors.find((m) => m.card === open);
   return (
     <>
       <Txt kind="dim">Cada palo va del as al rey. Toca una carta para ver qué significa o ponerle una foto tuya, o inventa tus propios palos.</Txt>
@@ -118,6 +104,17 @@ export function MinorDeck() {
           );
         })}
       </View>
+      {open && (
+        <CardModal title={cardName(data, open)} onClose={() => setOpen(null)}>
+          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ alignItems: 'center', gap: 10, paddingVertical: 4 }}>
+            <MinorCard card={open} width={Math.min(190, height * 0.26)} />
+            <Txt style={{ textAlign: 'center' }}>{cardMeaning(data, open)}</Txt>
+            {owner && <Txt kind="dim" style={{ textAlign: 'center' }}>Es la carta de {owner.name}.</Txt>}
+            <PhotoButton center photo={data.cardPhotos[open]} aspect={[7, 12]} clearLabel="Usar la original" onChange={(photo) => update((d) => setCardPhoto(d, open, photo))} />
+          </ScrollView>
+          <Button label="Listo" onPress={() => setOpen(null)} />
+        </CardModal>
+      )}
     </>
   );
 }

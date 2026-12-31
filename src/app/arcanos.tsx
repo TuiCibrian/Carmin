@@ -32,7 +32,7 @@ function ArcanaForm({ arcana, usedBy, onSave, onCancel, onDelete }: { arcana: Ar
     <FormModal title={arcana === NEW ? 'Nuevo arcano' : 'Editar arcano'} draft={draft} hint={draft.name.trim() ? undefined : 'Ponle nombre.'} save="Guardar" disabled={!draft.name.trim() || !!clash || reserved} onSave={() => onSave({ ...draft, name: draft.name.trim(), number: draft.number.trim(), meaning: draft.meaning.trim(), reversed: draft.reversed?.trim() || undefined })} onClose={onCancel}>
       <View style={{ alignItems: 'center', gap: 12, marginBottom: 6 }}>
         <ArcanaCard arcana={draft} width={170} />
-        <PhotoButton photo={draft.photo} aspect={[7, 12]} clearLabel={original ? 'Usar la original' : 'Quitar foto'} onChange={(photo) => edit({ photo })} />
+        <PhotoButton center photo={draft.photo} aspect={[7, 12]} clearLabel={original ? 'Usar la original' : 'Quitar foto'} onChange={(photo) => edit({ photo })} />
       </View>
       {field('name', 'Nombre del arcano', 40)}
       {field('number', 'Número o símbolo', 6)}
